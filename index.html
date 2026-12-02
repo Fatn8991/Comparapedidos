@@ -146,4 +146,1913 @@
     </section>
 
     <!-- ==================== PESTAÑA 3: ACTUALIZAR ==================== -->
-    <section id="tab
+    <section id="tab-actualizar" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Actualización Rápida de Precios</h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Pega líneas CSV de 4 columnas o un JSON de lista de precios para previsualizar y actualizar tu catálogo al instante.
+          </p>
+        </div>
+
+        <!-- 1. Selector de Proveedor + Agregar Nuevo -->
+        <div class="space-y-2">
+          <label for="updateSupplierSelect" class="block text-sm font-bold text-slate-800">
+            1. Proveedor que envía la lista
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="updateSupplierSelect" onchange="renderSupplierMetaHint()" class="flex-1 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none"></select>
+            <button type="button" onclick="toggleNewSupplierBox()" class="rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-sm px-4 py-2.5 transition cursor-pointer shrink-0">
+              + Nuevo proveedor
+            </button>
+          </div>
+          <p id="supplierMetaHint" class="text-xs text-slate-500"></p>
+
+          <!-- Formulario Inline para Nuevo Proveedor -->
+          <div id="newSupplierBox" class="hidden mt-2 p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+            <p class="text-xs font-bold text-teal-900">Registrar nuevo proveedor</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="newSupplierName" type="text" placeholder="Nombre del proveedor (ej. Comercial 2020)" class="rounded-xl border border-teal-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600" />
+              <input id="newSupplierPhone" type="text" placeholder="WhatsApp (ej. 0414-5551234)" class="rounded-xl border border-teal-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="toggleNewSupplierBox()" class="text-xs font-semibold text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-200/60 cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="createNewSupplierFromUpdate()" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg shadow-sm cursor-pointer">
+                Guardar proveedor
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones Rápidos de Ejemplo y Ayuda IA -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="insertSampleCsv()" class="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold text-xs sm:text-sm py-2.5 px-3 transition cursor-pointer">
+            <span>⚡</span>
+            <span>Pegar ejemplo de lista nueva</span>
+          </button>
+          <button type="button" onclick="toggleAiPromptHelper()" class="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 px-3 transition cursor-pointer">
+            <span>💬</span>
+            <span>Prompt IA (PDF / Foto)</span>
+          </button>
+        </div>
+
+        <!-- Panel Ayuda Prompt IA -->
+        <div id="aiPromptBox" class="hidden rounded-xl bg-slate-900 text-slate-100 p-3.5 space-y-2 border border-slate-800">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-emerald-400">Prompt sugerido para extraer listas con IA</span>
+            <button type="button" onclick="copyAiPrompt()" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg cursor-pointer">
+              Copiar prompt
+            </button>
+          </div>
+          <pre id="aiPromptText" class="text-[11px] leading-relaxed whitespace-pre-wrap text-slate-200 font-mono bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">Extrae los productos de esta lista de precios y devuélvelos ÚNICAMENTE en líneas CSV de 4 columnas separadas por coma sin encabezados:
+Producto, Presentación, Unidades, PrecioBulto
+- Si el precio es por bulto/caja con varias unidades, pon el total de unidades y el precio del bulto.
+- Si el precio es por KG o unidad suelta, pon Unidades = 1 y el precio unitario/KG.
+- Usa punto decimal (ej. 23.20) y no uses comas dentro de los campos.</pre>
+        </div>
+
+        <!-- 2. Textarea CSV o JSON -->
+        <div class="space-y-1.5">
+          <label for="updateInputArea" class="block text-sm font-bold text-slate-800">
+            2. Pega líneas CSV (`Producto, Presentación, Unidades, PrecioBulto`) o JSON
+          </label>
+          <textarea id="updateInputArea" rows="7" placeholder="HARINA PAN BLANCA 1KG X20, Bulto x20, 20, 23.20&#10;ARROZ MARY 1KG, Bulto x24, 24, 26.40&#10;o pega un JSON de productos..." class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 p-3 text-xs sm:text-sm font-mono text-slate-800 outline-none transition"></textarea>
+        </div>
+
+        <!-- Botón Procesar -->
+        <button type="button" onclick="processPreviewInput()" class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>Procesar y Previsualizar Cambios</span>
+        </button>
+
+        <!-- Mensaje de Validación / Error -->
+        <div id="updateStatusBanner" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2"></div>
+      </div>
+
+      <!-- Vista Previa de Cambios -->
+      <div id="previewSection" class="hidden bg-white rounded-2xl border-2 border-emerald-500/60 p-4 sm:p-5 shadow-md space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Vista previa de actualización</h3>
+            <p id="previewCountLabel" class="text-xs text-slate-500"></p>
+          </div>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+            Fecha: Hoy
+          </span>
+        </div>
+
+        <div id="previewItemsList" class="space-y-3 max-h-[60vh] overflow-y-auto pr-1"></div>
+
+        <button type="button" onclick="confirmAndSavePreview()" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm py-3.5 px-4 shadow-sm transition cursor-pointer">
+          Confirmar y Guardar Precios
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: CATÁLOGO ==================== -->
+    <section id="tab-catalogo" class="tab-panel hidden space-y-4">
+
+      <!-- Gestión de Tiendas / Sucursales -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Tiendas y Sucursales</h2>
+        <div class="flex gap-2">
+          <input id="newStoreInput" type="text" placeholder="Nueva sucursal (ej. Sucursal Centro)" class="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3.5 py-2 text-sm outline-none" />
+          <button type="button" onclick="addStore()" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-2 transition cursor-pointer shrink-0">
+            Agregar
+          </button>
+        </div>
+        <div id="storesList" class="flex flex-wrap gap-2 pt-1"></div>
+      </div>
+
+      <!-- Gestión de Proveedores -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Proveedores y WhatsApp</h2>
+          <p class="text-xs text-slate-500">Edita directamente el nombre o teléfono de un proveedor existente; sus precios vinculados se conservan.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="catalogSupplierName" type="text" placeholder="Nombre del proveedor" class="rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3 py-2 text-sm outline-none" />
+          <input id="catalogSupplierPhone" type="text" placeholder="Teléfono WhatsApp (ej. 04141234567)" class="rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3 py-2 text-sm outline-none" />
+          <button type="button" onclick="addSupplierFromCatalog()" class="rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm px-4 py-2 transition cursor-pointer">
+            + Guardar proveedor
+          </button>
+        </div>
+        <div id="suppliersCatalogList" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- Gestión de Productos Base del Catálogo -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900">Productos del Catálogo (<span id="catalogProductCount">0</span>)</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="newCatalogProdName" type="text" placeholder="Nombre del producto base" class="rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3 py-2 text-sm outline-none" />
+          <input id="newCatalogProdCategory" type="text" placeholder="Categoría (ej. Víveres, Lácteos)" class="rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 px-3 py-2 text-sm outline-none" />
+          <button type="button" onclick="addCatalogProduct()" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-2 transition cursor-pointer">
+            + Agregar producto
+          </button>
+        </div>
+
+        <div id="catalogProductsList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Respaldo y Restauración (JSON y CSV) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Respaldo y Portabilidad de Datos</h2>
+          <p class="text-xs text-slate-500">
+            Sincronizado en tiempo real con Firebase y respaldado en tu navegador. Exporta o importa JSON/CSV cuando quieras.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" onclick="copyJsonBackup()" class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-semibold text-xs py-2.5 px-3 transition cursor-pointer">
+            Copiar JSON
+          </button>
+          <button type="button" onclick="downloadJsonBackup()" class="rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold text-xs py-2.5 px-3 transition cursor-pointer">
+            Descargar JSON
+          </button>
+          <button type="button" onclick="exportPricesCsv()" class="rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 font-semibold text-xs py-2.5 px-3 transition cursor-pointer">
+            Exportar CSV
+          </button>
+          <button type="button" onclick="toggleImportJsonBox()" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs py-2.5 px-3 transition cursor-pointer">
+            Importar JSON
+          </button>
+        </div>
+
+        <!-- Área de Importación JSON -->
+        <div id="importJsonBox" class="hidden space-y-2 pt-2 border-t border-slate-100">
+          <label for="importJsonTextarea" class="block text-xs font-bold text-slate-700">
+            Pega aquí el JSON de respaldo o selecciona un archivo .json:
+          </label>
+          <input id="importJsonFileInput" type="file" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer" />
+          <textarea id="importJsonTextarea" rows="5" placeholder='{"stores":[...],"suppliers":[...],"products":[...],"offers":[...]}' class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 p-2.5 text-xs font-mono outline-none"></textarea>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="resetDemoData()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg cursor-pointer">
+              Restaurar datos iniciales
+            </button>
+            <button type="button" onclick="importJsonFromTextarea()" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg cursor-pointer">
+              Aplicar respaldo JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Visor opcional de JSON al copiar/exportar -->
+        <textarea id="backupOutputPreview" rows="4" readonly class="hidden w-full rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 p-2.5 text-[11px] font-mono outline-none"></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Barra de Navegación Inferior Fija (4 Pestañas) -->
+  <nav aria-label="Navegación principal" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 px-1 py-1.5">
+      <button type="button" id="nav-comparar" onclick="switchTab('comparar')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-700 bg-emerald-50 font-bold text-[11px] sm:text-xs transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+        </svg>
+        <span>Comparar</span>
+      </button>
+
+      <button type="button" id="nav-whatsapp" onclick="switchTab('whatsapp')" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px] sm:text-xs transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+        </svg>
+        <span>WhatsApp</span>
+        <span id="waCountDot" class="hidden absolute top-1 right-3 sm:right-8 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+      </button>
+
+      <button type="button" id="nav-actualizar" onclick="switchTab('actualizar')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px] sm:text-xs transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span>Actualizar</span>
+      </button>
+
+      <button type="button" id="nav-catalogo" onclick="switchTab('catalogo')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px] sm:text-xs transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+        <span>Catálogo</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURACIÓN PWA INLINE (MANIFEST + SERVICE WORKER)
+     * =========================================================================
+     */
+    (function setupPwaSupport() {
+      try {
+        const svgIcon = encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#059669"/><path fill="#ffffff" d="M46 54h18l8 16h74l-14 44H74l-4 10h62v12H58l8-20-16-44H46V54zm34 94a10 10 0 100 20 10 10 0 000-20zm48 0a10 10 0 100 20 10 10 0 000-20z"/></svg>`
+        );
+        const manifestData = {
+          name: 'ComparaPedidos - Optimización de compras',
+          short_name: 'ComparaPedidos',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#059669',
+          description: 'Comparador de precios por proveedor, actualización rápida CSV/JSON y pedidos por WhatsApp.',
+          icons: [
+            {
+              src: `data:image/svg+xml,${svgIcon}`,
+              sizes: '192x192',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+      } catch (err) {
+        console.warn('No se pudo inyectar manifest inline:', err);
+      }
+
+      if ('serviceWorker' in navigator) {
+        const isSecureOrLocal =
+          window.location.protocol === 'https:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1';
+
+        if (isSecureOrLocal) {
+          window.addEventListener('load', () => {
+            try {
+              const swCode = `
+                const CACHE_NAME = 'comparapedidos-v1';
+                self.addEventListener('install', (event) => {
+                  self.skipWaiting();
+                });
+                self.addEventListener('activate', (event) => {
+                  event.waitUntil(self.clients.claim());
+                });
+                self.addEventListener('fetch', (event) => {
+                  if (event.request.method !== 'GET') return;
+                  event.respondWith(
+                    fetch(event.request).catch(() => caches.match(event.request))
+                  );
+                });
+              `;
+              const swBlob = new Blob([swCode], { type: 'application/javascript' });
+              const swUrl = URL.createObjectURL(swBlob);
+              navigator.serviceWorker.register(swUrl).catch(() => {});
+            } catch (_) {}
+          });
+        }
+      }
+    })();
+
+    /**
+     * =========================================================================
+     * ESTADO, LOCALSTORAGE Y SINCRONIZACIÓN FIREBASE REALTIME DATABASE
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'comparapedidos_db_v1';
+    const FIREBASE_DB_URL = 'https://comparapedidos-sync-default-rtdb.firebaseio.com';
+    let isRemoteSyncing = false;
+
+    function getTodayIso() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatDateShort(isoDate) {
+      if (!isoDate) return 'Sin fecha';
+      const parts = String(isoDate).split('-');
+      if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+      return isoDate;
+    }
+
+    function getDefaultState() {
+      return {
+        activeStoreId: 'store-mi-puchito',
+        stores: [
+          { id: 'store-mi-puchito', name: 'Mi Puchito' }
+        ],
+        suppliers: [
+          { id: 'sup-charcuti', name: 'Charcuti', phone: '', lastUpdate: '2026-12-01' },
+          { id: 'sup-monarca', name: 'Monarca', phone: '', lastUpdate: '2026-11-30' },
+          { id: 'sup-alimentos-franco', name: 'Alimentos Franco', phone: '', lastUpdate: '2026-11-30' }
+        ],
+        products: [
+          { id: 'prod-harina-pan', name: 'Harina de Maíz Blanco 1kg', category: 'Víveres' },
+          { id: 'prod-arroz-blanco', name: 'Arroz Blanco Tipo I 1kg', category: 'Víveres' },
+          { id: 'prod-aceite-vegetal', name: 'Aceite Vegetal 1L', category: 'Víveres' },
+          { id: 'prod-azucar-refinada', name: 'Azúcar Refinada 1kg', category: 'Víveres' },
+          { id: 'prod-chuleta-ahumada', name: 'Chuleta Ahumada', category: 'Charcutería y Carnes' },
+          { id: 'prod-tocineta-ahumada', name: 'Tocineta Ahumada', category: 'Charcutería y Carnes' },
+          { id: 'prod-queso-mozzarella', name: 'Queso Mozzarella', category: 'Lácteos y Quesos' }
+        ],
+        offersByStore: {
+          'store-mi-puchito': {}
+        },
+        orderByStore: {
+          'store-mi-puchito': {}
+        }
+      };
+    }
+
+    function toArraySafe(val) {
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
+      return [];
+    }
+
+    /**
+     * Convierte la estructura de Firebase Realtime Database (activeStore, stores,
+     * providers, products, prices, cart) o un respaldo en appState.
+     */
+    function stateFromFirebase(raw) {
+      const def = getDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+
+      if (raw.offersByStore || raw.suppliers) {
+        return normalizeState(raw);
+      }
+
+      const rawStores = toArraySafe(raw.stores);
+      const stores = rawStores.length > 0
+        ? rawStores.map((s, idx) =>
+            typeof s === 'string'
+              ? { id: `store-${idx}`, name: s }
+              : { id: String(s.id || `store-${idx}`), name: String(s.name || 'Tienda') }
+          )
+        : def.stores;
+
+      let activeStoreId = stores[0].id;
+      if (raw.activeStore) {
+        const matchByName = stores.find(s => normalizeText(s.name) === normalizeText(raw.activeStore));
+        const matchById = stores.find(s => s.id === raw.activeStore);
+        if (matchByName) activeStoreId = matchByName.id;
+        else if (matchById) activeStoreId = matchById.id;
+      }
+
+      const rawProviders = toArraySafe(raw.providers);
+      const suppliers = rawProviders.length > 0
+        ? rawProviders.map((p, idx) => ({
+            id: String(p.id || `sup-${idx}`),
+            name: String(p.name || 'Proveedor'),
+            phone: String(p.phone || p.whatsapp || ''),
+            lastUpdate: String(p.lastUpdate || p.updatedAt || getTodayIso())
+          }))
+        : def.suppliers;
+
+      const rawProducts = toArraySafe(raw.products);
+      const products = rawProducts.length > 0
+        ? rawProducts.map((pr, idx) => ({
+            id: String(pr.id || `prod-${idx}`),
+            name: String(pr.name || pr.title || 'Producto'),
+            category: String(pr.category || inferCategoryFromName(pr.name || ''))
+          }))
+        : def.products;
+
+      const offersByStore = {};
+      const orderByStore = {};
+      stores.forEach(st => {
+        offersByStore[st.id] = {};
+        orderByStore[st.id] = {};
+      });
+
+      const rawPrices = toArraySafe(raw.prices);
+      rawPrices.forEach((pr, idx) => {
+        if (!pr || typeof pr !== 'object') return;
+        const targetStoreId = pr.storeId && offersByStore[pr.storeId] ? pr.storeId : activeStoreId;
+        const offerId = String(pr.id || `off-fb-${idx}`);
+        const units = Number(pr.unitsPerPack) > 0 ? Number(pr.unitsPerPack) : 1;
+        const packPrice = pr.packPrice !== undefined && pr.packPrice !== null && Number(pr.packPrice) > 0
+          ? Number(pr.packPrice)
+          : null;
+        const unitPrice = Number(pr.unitPrice) > 0
+          ? Number(pr.unitPrice)
+          : computeUnitPrice(units, packPrice, pr.price);
+
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0) return;
+
+        offersByStore[targetStoreId][offerId] = {
+          id: offerId,
+          productId: String(pr.productId || ''),
+          rawName: String(pr.originalName || pr.rawName || pr.name || ''),
+          supplierId: String(pr.providerId || pr.supplierId || ''),
+          presentation: String(pr.presentation || 'UND'),
+          unitsPerPack: units,
+          packPrice,
+          unitPrice,
+          updatedAt: String(pr.updatedAt || getTodayIso())
+        };
+      });
+
+      const rawCart = toArraySafe(raw.cart);
+      rawCart.forEach(c => {
+        if (!c || typeof c !== 'object') return;
+        const offerId = String(c.offerId || c.priceId || c.id || '');
+        const qty = Number(c.qty || c.quantity || 0);
+        if (offerId && qty > 0) {
+          orderByStore[activeStoreId][offerId] = qty;
+        }
+      });
+
+      return normalizeState({
+        activeStoreId,
+        stores,
+        suppliers,
+        products,
+        offersByStore,
+        orderByStore
+      });
+    }
+
+    /**
+     * Convierte appState a la estructura limpia de Firebase Realtime Database.
+     */
+    function stateToFirebase(state) {
+      const activeStoreObj = state.stores.find(s => s.id === state.activeStoreId) || state.stores[0];
+      const prices = [];
+      const cart = [];
+
+      state.stores.forEach(st => {
+        const storeOffers = state.offersByStore[st.id] || {};
+        Object.values(storeOffers).forEach(off => {
+          prices.push({
+            id: off.id,
+            storeId: st.id,
+            productId: off.productId,
+            providerId: off.supplierId,
+            originalName: off.rawName || '',
+            presentation: off.presentation || 'UND',
+            unitsPerPack: off.unitsPerPack || 1,
+            packPrice: off.packPrice ?? null,
+            unitPrice: off.unitPrice,
+            updatedAt: off.updatedAt || getTodayIso()
+          });
+        });
+
+        const storeOrder = state.orderByStore[st.id] || {};
+        Object.entries(storeOrder).forEach(([offerId, qty]) => {
+          if (Number(qty) > 0) {
+            cart.push({
+              offerId,
+              storeId: st.id,
+              qty: Number(qty)
+            });
+          }
+        });
+      });
+
+      return {
+        activeStore: activeStoreObj ? activeStoreObj.name : 'Mi Puchito',
+        stores: state.stores,
+        providers: state.suppliers.map(s => ({
+          id: s.id,
+          name: s.name,
+          phone: s.phone || '',
+          lastUpdate: s.lastUpdate || getTodayIso()
+        })),
+        products: state.products,
+        prices,
+        cart
+      };
+    }
+
+    let appState = loadAppState();
+    let currentPreviewItems = [];
+
+    function normalizeState(raw) {
+      const def = getDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+
+      const stores = Array.isArray(raw.stores) && raw.stores.length > 0 ? raw.stores : def.stores;
+      const activeStoreId = stores.some(s => s.id === raw.activeStoreId) ? raw.activeStoreId : stores[0].id;
+      const suppliers = Array.isArray(raw.suppliers) && raw.suppliers.length > 0 ? raw.suppliers : def.suppliers;
+      const products = Array.isArray(raw.products) ? raw.products : def.products;
+
+      const offersByStore = raw.offersByStore && typeof raw.offersByStore === 'object' ? raw.offersByStore : {};
+      const orderByStore = raw.orderByStore && typeof raw.orderByStore === 'object' ? raw.orderByStore : {};
+
+      stores.forEach(st => {
+        if (!offersByStore[st.id] || typeof offersByStore[st.id] !== 'object') {
+          offersByStore[st.id] = {};
+        }
+        if (!orderByStore[st.id] || typeof orderByStore[st.id] !== 'object') {
+          orderByStore[st.id] = {};
+        }
+      });
+
+      return {
+        activeStoreId,
+        stores,
+        suppliers,
+        products,
+        offersByStore,
+        orderByStore
+      };
+    }
+
+    function loadAppState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) {
+          const initial = getDefaultState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        return normalizeState(JSON.parse(saved));
+      } catch (err) {
+        console.error('Error cargando estado de localStorage:', err);
+        return getDefaultState();
+      }
+    }
+
+    function setSyncStatus(label, isError = false) {
+      const el = document.getElementById('syncStatusText');
+      if (!el) return;
+      el.textContent = label;
+      el.className = isError
+        ? 'text-xs text-rose-600 font-semibold truncate'
+        : 'text-xs text-teal-700 font-medium truncate';
+    }
+
+    async function pushToFirebase() {
+      if (isRemoteSyncing) return;
+      try {
+        setSyncStatus('Guardando en Firebase...');
+        const payload = stateToFirebase(appState);
+        const res = await fetch(`${FIREBASE_DB_URL}/.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSyncStatus('Optimización de compras • Sincronizado');
+      } catch (err) {
+        console.warn('Error al sincronizar con Firebase:', err);
+        setSyncStatus('Sin conexión a Firebase • Respaldo local', true);
+      }
+    }
+
+    async function pullFromFirebaseOnStart() {
+      try {
+        setSyncStatus('Cargando desde Firebase...');
+        const res = await fetch(`${FIREBASE_DB_URL}/.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const remoteData = await res.json();
+
+        if (remoteData && typeof remoteData === 'object') {
+          isRemoteSyncing = true;
+          appState = stateFromFirebase(remoteData);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          isRemoteSyncing = false;
+          renderAllViews();
+          setSyncStatus('Optimización de compras • Sincronizado');
+        } else {
+          await pushToFirebase();
+        }
+      } catch (err) {
+        console.warn('No se pudo leer Firebase al iniciar, usando respaldo local:', err);
+        setSyncStatus('Modo local • Revisa conexión Firebase', true);
+      }
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        showToast('Error al guardar en el almacenamiento local del navegador.', 'error');
+      }
+      pushToFirebase();
+    }
+
+    function getActiveStore() {
+      return appState.stores.find(s => s.id === appState.activeStoreId) || appState.stores[0];
+    }
+
+    function getStoreOffers() {
+      const store = getActiveStore();
+      if (!appState.offersByStore[store.id]) {
+        appState.offersByStore[store.id] = {};
+      }
+      return appState.offersByStore[store.id];
+    }
+
+    function getStoreOrder() {
+      const store = getActiveStore();
+      if (!appState.orderByStore[store.id]) {
+        appState.orderByStore[store.id] = {};
+      }
+      return appState.orderByStore[store.id];
+    }
+
+    /**
+     * =========================================================================
+     * UTILIDADES DE UI, FORMATO Y TELÉFONOS WHATSAPP
+     * =========================================================================
+     */
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toastBanner');
+      banner.textContent = message;
+      banner.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md rounded-2xl px-4 py-3 shadow-lg border text-sm font-semibold transition-all ';
+
+      if (type === 'error') {
+        banner.className += 'bg-rose-50 border-rose-300 text-rose-900';
+      } else if (type === 'info') {
+        banner.className += 'bg-teal-50 border-teal-300 text-teal-900';
+      } else {
+        banner.className += 'bg-emerald-600 border-emerald-700 text-white';
+      }
+
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatMoney(num) {
+      const val = Number(num);
+      if (!Number.isFinite(val)) return '$0.00';
+      return `$${val.toFixed(2)}`;
+    }
+
+    function sanitizeWhatsAppPhone(rawPhone) {
+      if (!rawPhone) return '';
+      let cleaned = String(rawPhone).replace(/[^0-9]/g, '');
+      cleaned = cleaned.replace(/^0+/, '');
+      return cleaned;
+    }
+
+    function switchTab(tabName) {
+      const validTabs = ['comparar', 'whatsapp', 'actualizar', 'catalogo'];
+      const target = validTabs.includes(tabName) ? tabName : 'comparar';
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+      document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-emerald-700', 'bg-emerald-50', 'font-bold');
+        btn.classList.add('text-slate-500', 'font-medium');
+      });
+
+      const activeBtn = document.getElementById(`nav-${target}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-500', 'font-medium');
+        activeBtn.classList.add('text-emerald-700', 'bg-emerald-50', 'font-bold');
+      }
+
+      renderAllViews();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleStoreChange(storeId) {
+      if (!appState.stores.some(s => s.id === storeId)) return;
+      appState.activeStoreId = storeId;
+      currentPreviewItems = [];
+      document.getElementById('previewSection').classList.add('hidden');
+      saveAppState();
+      renderAllViews();
+      showToast(`Sucursal activa: ${getActiveStore().name}`, 'info');
+    }
+
+    /**
+     * =========================================================================
+     * PARSER DE ENTRADA CSV (4 COLUMNAS) Y JSON
+     * =========================================================================
+     */
+    function parseNumberSafe(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+      if (typeof val !== 'string') return NaN;
+      let clean = val.trim().replace(/\$/g, '').replace(/\s+/g, '');
+      if (!clean) return NaN;
+      if (clean.includes(',') && clean.includes('.')) {
+        clean = clean.replace(/,/g, '');
+      } else if (clean.includes(',')) {
+        const commaParts = clean.split(',');
+        if (commaParts.length === 2 && commaParts[1].length <= 2) {
+          clean = `${commaParts[0]}.${commaParts[1]}`;
+        } else {
+          clean = clean.replace(/,/g, '');
+        }
+      }
+      const num = Number(clean);
+      return Number.isFinite(num) ? num : NaN;
+    }
+
+    function computeUnitPrice(unitsPerPack, packPrice, unitPrice) {
+      const u = Number(unitsPerPack);
+      const validUnits = Number.isFinite(u) && u > 0 ? u : 1;
+      const pBulk = Number(packPrice);
+      const pUnit = Number(unitPrice);
+
+      if (validUnits > 1 && Number.isFinite(pBulk) && pBulk > 0) {
+        return Number((pBulk / validUnits).toFixed(4));
+      }
+      if (Number.isFinite(pUnit) && pUnit > 0) {
+        return Number(pUnit.toFixed(4));
+      }
+      if (Number.isFinite(pBulk) && pBulk > 0) {
+        return Number((pBulk / validUnits).toFixed(4));
+      }
+      return NaN;
+    }
+
+    function parsePriceListInput(rawText) {
+      const trimmed = (rawText || '').trim();
+      if (!trimmed) {
+        return { items: [], error: 'El cuadro de texto está vacío.' };
+      }
+
+      if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          let list = [];
+          if (Array.isArray(parsed)) {
+            list = parsed;
+          } else if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.items)) list = parsed.items;
+            else if (Array.isArray(parsed.products)) list = parsed.products;
+            else if (Array.isArray(parsed.data)) list = parsed.data;
+            else list = [parsed];
+          }
+
+          const items = [];
+          list.forEach((entry, idx) => {
+            if (!entry || typeof entry !== 'object') return;
+            const name = String(
+              entry.product ?? entry.producto ?? entry.name ?? entry.title ?? entry.descripcion ?? ''
+            ).trim();
+            if (!name) return;
+
+            const presentation = String(
+              entry.presentation ?? entry.presentacion ?? entry.unit ?? entry.unidad ?? 'UND'
+            ).trim() || 'UND';
+
+            const rawUnits = parseNumberSafe(
+              entry.unitsPerPack ?? entry.units ?? entry.unidades ?? entry.qty ?? 1
+            );
+            const unitsPerPack = Number.isFinite(rawUnits) && rawUnits > 0 ? rawUnits : 1;
+
+            const rawPackPrice = parseNumberSafe(
+              entry.packPrice ?? entry.precioBulto ?? entry.pack_price ?? entry.bulkPrice ?? ''
+            );
+            const rawUnitPrice = parseNumberSafe(
+              entry.unitPrice ?? entry.price ?? entry.precio ?? entry.unit_price ?? ''
+            );
+
+            const packPrice = Number.isFinite(rawPackPrice) && rawPackPrice > 0 ? rawPackPrice : null;
+            const unitPriceInput = Number.isFinite(rawUnitPrice) && rawUnitPrice > 0 ? rawUnitPrice : null;
+            const calculatedUnit = computeUnitPrice(unitsPerPack, packPrice, unitPriceInput);
+
+            if (!Number.isFinite(calculatedUnit) || calculatedUnit <= 0) return;
+
+            const finalPackPrice = packPrice ?? (unitsPerPack > 1 ? Number((calculatedUnit * unitsPerPack).toFixed(2)) : null);
+
+            items.push({
+              tempId: `prev-${Date.now()}-${idx}`,
+              product: name,
+              presentation,
+              unitsPerPack,
+              packPrice: finalPackPrice,
+              unitPrice: calculatedUnit,
+              matchedProductId: findBestMatchingProductId(name)
+            });
+          });
+
+          if (items.length === 0) {
+            return { items: [], error: 'No se detectaron líneas válidas con precio' };
+          }
+          return { items, error: null };
+        } catch (err) {
+          return { items: [], error: 'JSON inválido: revisa comas y comillas. También puedes pegar líneas CSV.' };
+        }
+      }
+
+      const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const items = [];
+
+      lines.forEach((line, idx) => {
+        const lower = line.toLowerCase();
+        if (idx === 0 && lower.includes('producto') && lower.includes('presentacion') && lower.includes('precio')) {
+          return;
+        }
+
+        const delimiter = line.includes(';') && !line.includes(',') ? ';' : ',';
+        const parts = line.split(delimiter).map(p => p.trim().replace(/^["']|["']$/g, ''));
+
+        if (parts.length < 2) return;
+
+        let product = '';
+        let presentation = 'UND';
+        let unitsPerPack = 1;
+        let priceVal = NaN;
+
+        if (parts.length >= 4) {
+          const lastPrice = parseNumberSafe(parts[parts.length - 1]);
+          const prevUnits = parseNumberSafe(parts[parts.length - 2]);
+          presentation = parts[parts.length - 3] || 'UND';
+          product = parts.slice(0, parts.length - 3).join(' ').trim();
+
+          unitsPerPack = Number.isFinite(prevUnits) && prevUnits > 0 ? prevUnits : 1;
+          priceVal = lastPrice;
+        } else if (parts.length === 3) {
+          product = parts[0];
+          presentation = parts[1] || 'UND';
+          priceVal = parseNumberSafe(parts[2]);
+        } else {
+          product = parts[0];
+          priceVal = parseNumberSafe(parts[1]);
+        }
+
+        if (!product || !Number.isFinite(priceVal) || priceVal <= 0) return;
+
+        const packPrice = unitsPerPack > 1 ? Number(priceVal.toFixed(2)) : null;
+        const unitPrice = computeUnitPrice(unitsPerPack, packPrice, unitsPerPack === 1 ? priceVal : null);
+
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0) return;
+
+        items.push({
+          tempId: `prev-${Date.now()}-${idx}`,
+          product,
+          presentation,
+          unitsPerPack,
+          packPrice,
+          unitPrice,
+          matchedProductId: findBestMatchingProductId(product)
+        });
+      });
+
+      if (items.length === 0) {
+        return { items: [], error: 'No se detectaron líneas válidas con precio' };
+      }
+
+      return { items, error: null };
+    }
+
+    function findBestMatchingProductId(rawProductName) {
+      if (!Array.isArray(appState.products) || appState.products.length === 0) return '__NEW__';
+      const normRaw = normalizeText(rawProductName);
+      if (!normRaw) return '__NEW__';
+
+      let bestId = '__NEW__';
+      let bestScore = 0;
+
+      appState.products.forEach(prod => {
+        const normProd = normalizeText(prod.name);
+        if (!normProd) return;
+
+        if (normRaw.includes(normProd) || normProd.includes(normRaw)) {
+          const score = 10 + normProd.length;
+          if (score > bestScore) {
+            bestScore = score;
+            bestId = prod.id;
+          }
+          return;
+        }
+
+        const rawTokens = normRaw.split(/\s+/).filter(t => t.length > 2);
+        const prodTokens = normProd.split(/\s+/).filter(t => t.length > 2);
+        if (prodTokens.length === 0) return;
+
+        let matches = 0;
+        prodTokens.forEach(pt => {
+          if (rawTokens.some(rt => rt.includes(pt) || pt.includes(rt))) {
+            matches += 1;
+          }
+        });
+
+        const ratio = matches / prodTokens.length;
+        if (ratio >= 0.6 && matches > bestScore) {
+          bestScore = matches;
+          bestId = prod.id;
+        }
+      });
+
+      return bestId;
+    }
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    /**
+     * =========================================================================
+     * LÓGICA DE LA PESTAÑA 'ACTUALIZAR'
+     * =========================================================================
+     */
+    function insertSampleCsv() {
+      const sample = [
+        'HARINA PAN BLANCA 1KG X20, Bulto x20, 20, 23.20',
+        'ARROZ MARY 1KG, Bulto x24, 24, 26.40',
+        'ACEITE VEGETAL 1L, Caja x12, 12, 25.90',
+        'AZUCAR REFINADA 1KG, Bulto x20, 20, 21.50'
+      ].join('\n');
+
+      const area = document.getElementById('updateInputArea');
+      area.value = sample;
+      hideUpdateStatus();
+      showToast('Ejemplo de lista nueva insertado.', 'info');
+    }
+
+    function toggleAiPromptHelper() {
+      document.getElementById('aiPromptBox').classList.toggle('hidden');
+    }
+
+    function copyAiPrompt() {
+      const text = document.getElementById('aiPromptText').textContent;
+      copyTextFallback(text, 'Prompt de IA copiado al portapapeles.');
+    }
+
+    function toggleNewSupplierBox() {
+      const box = document.getElementById('newSupplierBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('newSupplierName').focus();
+      }
+    }
+
+    function createNewSupplierFromUpdate() {
+      const nameInput = document.getElementById('newSupplierName');
+      const phoneInput = document.getElementById('newSupplierPhone');
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
+
+      if (!name) {
+        showToast('Escribe el nombre del nuevo proveedor.', 'error');
+        return;
+      }
+
+      const newSup = {
+        id: `sup-${Date.now()}`,
+        name,
+        phone,
+        lastUpdate: getTodayIso()
+      };
+
+      appState.suppliers.push(newSup);
+      saveAppState();
+      nameInput.value = '';
+      phoneInput.value = '';
+      document.getElementById('newSupplierBox').classList.add('hidden');
+
+      renderSupplierSelectors(newSup.id);
+      renderSuppliersCatalog();
+      showToast(`Proveedor "${name}" agregado.`, 'success');
+    }
+
+    function showUpdateStatus(msg, isError = true) {
+      const banner = document.getElementById('updateStatusBanner');
+      banner.className = 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 ';
+      if (isError) {
+        banner.className += 'bg-slate-900 text-white border border-slate-800';
+        banner.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>${escapeHtml(msg)}</span>`;
+      } else {
+        banner.className += 'bg-emerald-50 text-emerald-900 border border-emerald-200';
+        banner.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span><span>${escapeHtml(msg)}</span>`;
+      }
+      banner.classList.remove('hidden');
+    }
+
+    function hideUpdateStatus() {
+      document.getElementById('updateStatusBanner').classList.add('hidden');
+    }
+
+    function processPreviewInput() {
+      const rawText = document.getElementById('updateInputArea').value;
+      const result = parsePriceListInput(rawText);
+
+      if (result.error) {
+        currentPreviewItems = [];
+        document.getElementById('previewSection').classList.add('hidden');
+        showUpdateStatus(result.error, true);
+        return;
+      }
+
+      currentPreviewItems = result.items;
+      hideUpdateStatus();
+      renderPreviewSection();
+    }
+
+    function renderPreviewSection() {
+      const section = document.getElementById('previewSection');
+      const listEl = document.getElementById('previewItemsList');
+      const countEl = document.getElementById('previewCountLabel');
+
+      if (!currentPreviewItems.length) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      const supplierId = document.getElementById('updateSupplierSelect').value;
+      const sup = appState.suppliers.find(s => s.id === supplierId);
+      countEl.textContent = `${currentPreviewItems.length} producto(s) listos para ${sup ? sup.name : 'proveedor'}`;
+
+      const productOptionsHtml = [
+        `<option value="__NEW__">+ Crear nuevo producto en catálogo</option>`,
+        ...appState.products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`)
+      ].join('');
+
+      listEl.innerHTML = currentPreviewItems.map((item, index) => {
+        const hasPack = item.unitsPerPack > 1 && item.packPrice !== null;
+        const mainPriceDisplay = hasPack ? formatMoney(item.packPrice) : formatMoney(item.unitPrice);
+        const unitLabel = item.presentation.toUpperCase().includes('KG') ? '/kg' : '/ud';
+        const subInfo = hasPack
+          ? `${escapeHtml(item.presentation)} (${item.unitsPerPack} ud) • ${formatMoney(item.unitPrice)}/ud`
+          : `${escapeHtml(item.presentation)} • ${formatMoney(item.unitPrice)}${unitLabel}`;
+
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900 break-words">${escapeHtml(item.product)}</p>
+                <p class="text-xs text-slate-500">${subInfo}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-sm font-extrabold text-emerald-700">${mainPriceDisplay}</span>
+                <p class="text-[11px] font-semibold text-teal-700">Unit: ${formatMoney(item.unitPrice)}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <span class="text-[11px] font-semibold text-slate-500 shrink-0">Vincular:</span>
+              <select onchange="handlePreviewMatchChange(${index}, this.value)" class="flex-1 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 px-2.5 py-1.5 outline-none focus:border-emerald-500">
+                ${productOptionsHtml.replace(
+                  `value="${escapeHtml(item.matchedProductId)}"`,
+                  `value="${escapeHtml(item.matchedProductId)}" selected`
+                )}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      section.classList.remove('hidden');
+    }
+
+    function handlePreviewMatchChange(index, selectedValue) {
+      if (!currentPreviewItems[index]) return;
+      currentPreviewItems[index].matchedProductId = selectedValue;
+    }
+
+    function confirmAndSavePreview() {
+      if (!currentPreviewItems.length) {
+        showToast('No hay ítems en la vista previa para guardar.', 'error');
+        return;
+      }
+
+      const supplierId = document.getElementById('updateSupplierSelect').value;
+      const supplier = appState.suppliers.find(s => s.id === supplierId);
+      if (!supplier) {
+        showToast('Selecciona un proveedor válido.', 'error');
+        return;
+      }
+
+      const storeOffers = getStoreOffers();
+      const today = getTodayIso();
+      let savedCount = 0;
+
+      currentPreviewItems.forEach((item, idx) => {
+        let targetProductId = item.matchedProductId;
+
+        if (!targetProductId || targetProductId === '__NEW__') {
+          const cleanName = item.product.trim();
+          const newProdId = `prod-${Date.now()}-${idx}`;
+          appState.products.push({
+            id: newProdId,
+            name: cleanName,
+            category: inferCategoryFromName(cleanName)
+          });
+          targetProductId = newProdId;
+        }
+
+        const existingKey = Object.keys(storeOffers).find(k => {
+          const off = storeOffers[k];
+          return (
+            off.supplierId === supplier.id &&
+            off.productId === targetProductId &&
+            normalizeText(off.presentation) === normalizeText(item.presentation)
+          );
+        });
+
+        const offerId = existingKey || `off-${Date.now()}-${idx}`;
+        storeOffers[offerId] = {
+          id: offerId,
+          productId: targetProductId,
+          rawName: item.product,
+          supplierId: supplier.id,
+          presentation: item.presentation,
+          unitsPerPack: item.unitsPerPack,
+          packPrice: item.packPrice,
+          unitPrice: item.unitPrice,
+          updatedAt: today
+        };
+        savedCount += 1;
+      });
+
+      supplier.lastUpdate = today;
+      saveAppState();
+
+      currentPreviewItems = [];
+      document.getElementById('previewSection').classList.add('hidden');
+      document.getElementById('updateInputArea').value = '';
+      showUpdateStatus(`Se guardaron ${savedCount} precio(s) para ${supplier.name} (${formatDateShort(today)}).`, false);
+      showToast(`¡Precios actualizados en ${supplier.name}!`, 'success');
+
+      renderSupplierSelectors(supplier.id);
+      renderCompareTab();
+      renderWhatsAppTab();
+      renderCatalogTab();
+    }
+
+    function inferCategoryFromName(name) {
+      const n = normalizeText(name);
+      if (n.includes('queso') || n.includes('mantequilla') || n.includes('crema') || n.includes('leche') || n.includes('ricotta')) {
+        return 'Lácteos y Quesos';
+      }
+      if (n.includes('jamon') || n.includes('mortadela') || n.includes('salchicha') || n.includes('chorizo') || n.includes('chuleta') || n.includes('tocineta') || n.includes('cerdo') || n.includes('pollo') || n.includes('bologna') || n.includes('pepperoni')) {
+        return 'Charcutería y Carnes';
+      }
+      if (n.includes('papa') || n.includes('mora') || n.includes('fresa') || n.includes('pulpa') || n.includes('durazno') || n.includes('congelad')) {
+        return 'Congelados';
+      }
+      return 'Víveres';
+    }
+
+    /**
+     * =========================================================================
+     * LÓGICA DE LA PESTAÑA 'COMPARAR'
+     * =========================================================================
+     */
+    function renderCompareTab() {
+      const searchVal = normalizeText(document.getElementById('compareSearch').value);
+      const catVal = document.getElementById('compareCategory').value;
+      const supVal = document.getElementById('compareSupplier').value;
+
+      const storeOffers = getStoreOffers();
+      const storeOrder = getStoreOrder();
+      const offersArray = Object.values(storeOffers);
+      const resultsContainer = document.getElementById('compareResults');
+
+      if (!offersArray.length) {
+        resultsContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-800">Aún no hay precios cargados en ${escapeHtml(getActiveStore().name)}</p>
+            <p class="text-xs text-slate-500">Ve a la pestaña <strong>Actualizar</strong> para pegar una lista CSV o JSON de tus proveedores.</p>
+            <button type="button" onclick="switchTab('actualizar')" class="mt-2 inline-flex items-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+              Ir a Actualizar Precios
+            </button>
+          </div>
+        `;
+        updateOrderBadges();
+        return;
+      }
+
+      const groupedByProduct = {};
+      offersArray.forEach(off => {
+        if (supVal && off.supplierId !== supVal) return;
+        const prod = appState.products.find(p => p.id === off.productId) || {
+          id: off.productId,
+          name: off.rawName || 'Producto',
+          category: 'General'
+        };
+        if (catVal && prod.category !== catVal) return;
+
+        const sup = appState.suppliers.find(s => s.id === off.supplierId);
+        const supName = sup ? sup.name : 'Proveedor';
+
+        const searchable = normalizeText(`${prod.name} ${prod.category} ${off.rawName} ${supName} ${off.presentation}`);
+        if (searchVal && !searchable.includes(searchVal)) return;
+
+        if (!groupedByProduct[prod.id]) {
+          groupedByProduct[prod.id] = {
+            product: prod,
+            offers: []
+          };
+        }
+        groupedByProduct[prod.id].offers.push({
+          ...off,
+          supplierName: supName
+        });
+      });
+
+      const groups = Object.values(groupedByProduct);
+
+      if (!groups.length) {
+        resultsContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center">
+            <p class="text-sm font-semibold text-slate-700">No se encontraron productos con esos filtros.</p>
+          </div>
+        `;
+        updateOrderBadges();
+        return;
+      }
+
+      resultsContainer.innerHTML = groups.map(group => {
+        const sortedOffers = [...group.offers].sort((a, b) => a.unitPrice - b.unitPrice);
+        const minUnitPrice = sortedOffers[0].unitPrice;
+
+        const rowsHtml = sortedOffers.map(off => {
+          const isBest = Math.abs(off.unitPrice - minUnitPrice) < 0.0001 && sortedOffers.length > 0;
+          const qty = Number(storeOrder[off.id] || 0);
+          const hasPack = off.unitsPerPack > 1 && off.packPrice !== null;
+          const displayPrice = hasPack ? formatMoney(off.packPrice) : formatMoney(off.unitPrice);
+          const unitSuffix = off.presentation.toUpperCase().includes('KG') ? '/kg' : '/ud';
+
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border ${
+              isBest ? 'bg-emerald-50/80 border-emerald-300' : 'bg-slate-50/70 border-slate-200/80'
+            }">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-sm font-bold text-slate-900">${escapeHtml(off.supplierName)}</span>
+                  ${
+                    isBest
+                      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Mejor precio unitario</span>`
+                      : ''
+                  }
+                </div>
+                <p class="text-xs text-slate-600 break-words">
+                  ${escapeHtml(off.rawName || group.product.name)} • <span class="font-medium">${escapeHtml(off.presentation)}</span>
+                  ${hasPack ? ` (${off.unitsPerPack} ud)` : ''}
+                </p>
+              </div>
+
+              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <div class="text-left sm:text-right">
+                  <p class="text-sm font-extrabold ${isBest ? 'text-emerald-700' : 'text-slate-900'}">
+                    ${formatMoney(off.unitPrice)}<span class="text-[11px] font-semibold">${unitSuffix}</span>
+                  </p>
+                  ${
+                    hasPack
+                      ? `<p class="text-[11px] text-slate-500">Bulto/Empaque: ${displayPrice}</p>`
+                      : `<p class="text-[11px] text-slate-400">Act: ${escapeHtml(formatDateShort(off.updatedAt))}</p>`
+                  }
+                </div>
+
+                <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-xl p-1 shadow-2xs">
+                  <button type="button" onclick="adjustOrderQty('${escapeHtml(off.id)}', -1)" aria-label="Restar cantidad" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-center cursor-pointer">
+                    −
+                  </button>
+                  <span class="min-w-[26px] text-center text-xs font-extrabold text-slate-900">${qty}</span>
+                  <button type="button" onclick="adjustOrderQty('${escapeHtml(off.id)}', 1)" aria-label="Sumar cantidad" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(group.product.name)}</h3>
+                <span class="inline-block text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full mt-0.5">
+                  ${escapeHtml(group.product.category || 'General')}
+                </span>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Desde</span>
+                <span class="text-sm font-extrabold text-emerald-700">${formatMoney(minUnitPrice)}</span>
+              </div>
+            </div>
+            <div class="space-y-2">
+              ${rowsHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      updateOrderBadges();
+    }
+
+    function adjustOrderQty(offerId, delta) {
+      const storeOrder = getStoreOrder();
+      const current = Number(storeOrder[offerId] || 0);
+      const next = Math.max(0, current + delta);
+
+      if (next === 0) {
+        delete storeOrder[offerId];
+      } else {
+        storeOrder[offerId] = next;
+      }
+
+      saveAppState();
+      renderCompareTab();
+      renderWhatsAppTab();
+    }
+
+    function clearOrderQuantities() {
+      const store = getActiveStore();
+      appState.orderByStore[store.id] = {};
+      saveAppState();
+      renderCompareTab();
+      renderWhatsAppTab();
+      showToast('Cantidades del pedido limpiadas.', 'info');
+    }
+
+    function updateOrderBadges() {
+      const storeOrder = getStoreOrder();
+      const totalItems = Object.values(storeOrder).reduce((acc, q) => acc + (Number(q) > 0 ? Number(q) : 0), 0);
+      document.getElementById('orderTotalBadge').textContent = String(totalItems);
+
+      const waDot = document.getElementById('waCountDot');
+      if (totalItems > 0) {
+        waDot.textContent = String(totalItems);
+        waDot.classList.remove('hidden');
+      } else {
+        waDot.classList.add('hidden');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * LÓGICA DE LA PESTAÑA 'WHATSAPP'
+     * =========================================================================
+     */
+    function renderWhatsAppTab() {
+      const container = document.getElementById('whatsappOrdersContainer');
+      const store = getActiveStore();
+      const storeOffers = getStoreOffers();
+      const storeOrder = getStoreOrder();
+
+      const bySupplier = {};
+      Object.entries(storeOrder).forEach(([offerId, rawQty]) => {
+        const qty = Number(rawQty || 0);
+        if (qty <= 0) return;
+        const off = storeOffers[offerId];
+        if (!off) return;
+
+        const prod = appState.products.find(p => p.id === off.productId);
+        const linePrice = off.unitsPerPack > 1 && off.packPrice !== null ? off.packPrice : off.unitPrice;
+        const subtotal = Number((linePrice * qty).toFixed(2));
+
+        if (!bySupplier[off.supplierId]) {
+          bySupplier[off.supplierId] = {
+            items: [],
+            total: 0
+          };
+        }
+
+        bySupplier[off.supplierId].items.push({
+          name: off.rawName || (prod ? prod.name : 'Producto'),
+          presentation: off.presentation,
+          qty,
+          linePrice,
+          subtotal
+        });
+        bySupplier[off.supplierId].total = Number((bySupplier[off.supplierId].total + subtotal).toFixed(2));
+      });
+
+      const supplierIds = Object.keys(bySupplier);
+      if (!supplierIds.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-800">No hay productos agregados al pedido aún</p>
+            <p class="text-xs text-slate-500">Usa los botones <strong>+</strong> en la pestaña <strong>Comparar</strong> para armar tus pedidos por proveedor.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = supplierIds.map(supId => {
+        const sup = appState.suppliers.find(s => s.id === supId) || { name: 'Proveedor', phone: '' };
+        const group = bySupplier[supId];
+        const cleanPhone = sanitizeWhatsAppPhone(sup.phone);
+
+        const linesText = group.items.map(it =>
+          `- ${it.qty}x ${it.name} (${it.presentation}) @ ${formatMoney(it.linePrice)} = ${formatMoney(it.subtotal)}`
+        ).join('\n');
+
+        const fullMessage =
+          `Hola *${sup.name}*, le comparto el pedido para *${store.name}*:\n\n` +
+          `${linesText}\n\n` +
+          `*Total estimado: ${formatMoney(group.total)}*`;
+
+        const waUrl = cleanPhone
+          ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(fullMessage)}`
+          : `https://wa.me/?text=${encodeURIComponent(fullMessage)}`;
+
+        const itemsHtml = group.items.map(it => `
+          <div class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-100 last:border-0">
+            <div class="min-w-0">
+              <span class="font-bold text-slate-900">${it.qty}x</span>
+              <span class="font-medium text-slate-800">${escapeHtml(it.name)}</span>
+              <span class="text-slate-500">(${escapeHtml(it.presentation)})</span>
+            </div>
+            <span class="font-bold text-slate-900 shrink-0">${formatMoney(it.subtotal)}</span>
+          </div>
+        `).join('');
+
+        const encodedMsgAttr = encodeURIComponent(fullMessage);
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">${escapeHtml(sup.name)}</h3>
+                <p class="text-xs text-slate-500">
+                  ${
+                    cleanPhone
+                      ? `WhatsApp listo: <span class="font-semibold text-emerald-700">+${escapeHtml(cleanPhone)}</span>`
+                      : `Sin teléfono configurado (puedes agregarlo en <strong>Catálogo</strong>)`
+                  }
+                </p>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Subtotal</span>
+                <span class="text-base font-extrabold text-emerald-700">${formatMoney(group.total)}</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              ${itemsHtml}
+            </div>
+
+            <pre class="text-xs bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3 text-slate-800 whitespace-pre-wrap font-sans">${escapeHtml(fullMessage)}</pre>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <button type="button" onclick="copyEncodedMessage('${encodedMsgAttr}')" class="flex-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 px-3 transition cursor-pointer">
+                Copiar resumen
+              </button>
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-2.5 px-4 text-center shadow-sm transition">
+                Abrir en WhatsApp
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyEncodedMessage(encodedStr) {
+      try {
+        const decoded = decodeURIComponent(encodedStr);
+        copyTextFallback(decoded, 'Resumen de pedido copiado.');
+      } catch (_) {
+        showToast('No se pudo copiar el mensaje.', 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * LÓGICA DE LA PESTAÑA 'CATÁLOGO' Y RESPALDO/EXPORTACIÓN
+     * =========================================================================
+     */
+    function renderCatalogTab() {
+      renderStoresList();
+      renderSuppliersCatalog();
+      renderCatalogProducts();
+    }
+
+    function renderStoresList() {
+      const listEl = document.getElementById('storesList');
+      listEl.innerHTML = appState.stores.map(st => {
+        const isActive = st.id === appState.activeStoreId;
+        return `
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold ${
+            isActive
+              ? 'bg-emerald-600 text-white border-emerald-700'
+              : 'bg-slate-50 text-slate-800 border-slate-200'
+          }">
+            <button type="button" onclick="handleStoreChange('${escapeHtml(st.id)}')" class="cursor-pointer">
+              ${escapeHtml(st.name)} ${isActive ? '(Activa)' : ''}
+            </button>
+            ${
+              appState.stores.length > 1
+                ? `<button type="button" onclick="deleteStore('${escapeHtml(st.id)}')" title="Eliminar sucursal" class="text-xs opacity-80 hover:opacity-100 cursor-pointer">✕</button>`
+                : ''
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addStore() {
+      const input = document.getElementById('newStoreInput');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('Escribe un nombre para la tienda o sucursal.', 'error');
+        return;
+      }
+
+      const newId = `store-${Date.now()}`;
+      appState.stores.push({ id: newId, name });
+      appState.offersByStore[newId] = {};
+      appState.orderByStore[newId] = {};
+      appState.activeStoreId = newId;
+      input.value = '';
+      saveAppState();
+      renderAllViews();
+      showToast(`Sucursal "${name}" creada y seleccionada.`, 'success');
+    }
+
+    function deleteStore(storeId) {
+      if (appState.stores.length <= 1) {
+        showToast('Debe existir al menos una tienda o sucursal.', 'error');
+        return;
+      }
+      appState.stores = appState.stores.filter(s => s.id !== storeId);
+      delete appState.offersByStore[storeId];
+      delete appState.orderByStore[storeId];
+      if (appState.activeStoreId === storeId) {
+        appState.activeStoreId = appState.stores[0].id;
+      }
+      saveAppState();
+      renderAllViews();
+      showToast('Sucursal eliminada.', 'info');
+    }
+
+    function renderSuppliersCatalog() {
+      const container = document.getElementById('suppliersCatalogList');
+      container.innerHTML = appState.suppliers.map(sup => `
+        <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex-1 min-w-0">
+            <input type="text" value="${escapeHtml(sup.name)}" placeholder="Nombre del proveedor" onchange="updateSupplierName('${escapeHtml(sup.id)}', this.value)" class="w-full sm:w-64 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 px-2.5 py-1 text-sm font-bold text-slate-900 outline-none" />
+            <p class="text-xs text-slate-500 mt-0.5">Última actualización: ${escapeHtml(formatDateShort(sup.lastUpdate))}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" value="${escapeHtml(sup.phone || '')}" placeholder="WhatsApp (ej. 0414...)" onchange="updateSupplierPhone('${escapeHtml(sup.id)}', this.value)" class="w-44 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 px-2.5 py-1 text-xs outline-none" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateSupplierName(supplierId, nameValue) {
+      const sup = appState.suppliers.find(s => s.id === supplierId);
+      const cleanName = nameValue.trim();
+      if (!sup || !cleanName) {
+        showToast('El nombre del proveedor no puede quedar vacío.', 'error');
+        renderSuppliersCatalog();
+        return;
+      }
+      sup.name = cleanName;
+      saveAppState();
+      renderAllViews();
+      showToast(`Nombre actualizado a "${cleanName}".`, 'success');
+    }
+
+    function addSupplierFromCatalog() {
+      const nameInput = document.getElementById('catalogSupplierName');
+      const phoneInput = document.getElementById('catalogSupplierPhone');
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
+
+      if (!name) {
+        showToast('Ingresa el nombre del proveedor.', 'error');
+        return;
+      }
+
+      const newSup = {
+        id: `sup-${Date.now()}`,
+        name,
+        phone,
+        lastUpdate: getTodayIso()
+      };
+      appState.suppliers.push(newSup);
+      nameInput.value = '';
+      phoneInput.value = '';
+      saveAppState();
+      renderAllViews();
+      showToast(`Proveedor "${name}" guardado.`, 'success');
+    }
+
+    function updateSupplierPhone(supplierId, phoneValue) {
+      const sup = appState.suppliers.find(s => s.id === supplierId);
+      if (!sup) return;
+      sup.phone = phoneValue.trim();
+      saveAppState();
+      renderWhatsAppTab();
+      renderSupplierMetaHint();
+      showToast(`Teléfono de ${sup.name} actualizado.`, 'info');
+    }
+
+    function renderCatalogProducts() {
+      const listEl = document.getElementById('catalogProductsList');
+      document.getElementById('catalogProductCount').textContent = String(appState.products.length);
+
+      listEl.innerHTML = appState.products.map(prod => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(prod.name)}</p>
+            <p class="text-[11px] text-teal-700 font-medium">${escapeHtml(prod.category || 'General')}</p>
+          </div>
+          <button type="button" onclick="deleteCatalogProduct('${escapeHtml(prod.id)}')" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg cursor-pointer shrink-0">
+            Eliminar
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addCatalogProduct() {
+      const nameInput = document.getElementById('newCatalogProdName');
+      const catInput = document.getElementById('newCatalogProdCategory');
+      const name = nameInput.value.trim();
+      const category = catInput.value.trim() || inferCategoryFromName(name);
+
+      if (!name) {
+        showToast('Escribe el nombre del producto.', 'error');
+        return;
+      }
+
+      appState.products.push({
+        id: `prod-${Date.now()}`,
+        name,
+        category
+      });
+      nameInput.value = '';
+      catInput.value = '';
+      saveAppState();
+      renderAllViews();
+      showToast(`Producto "${name}" agregado al catálogo.`, 'success');
+    }
+
+    function deleteCatalogProduct(productId) {
+      appState.products = appState.products.filter(p => p.id !== productId);
+      saveAppState();
+      renderAllViews();
+      showToast('Producto eliminado del catálogo.', 'info');
+    }
+
+    /**
+     * =========================================================================
+     * EXPORTACIÓN / IMPORTACIÓN JSON Y EXPORTACIÓN CSV
+     * =========================================================================
+     */
+    function copyTextFallback(text, successMsg) {
+      const previewBox = document.getElementById('backupOutputPreview');
+      previewBox.value = text;
+      previewBox.classList.remove('hidden');
+
+      try {
+        previewBox.select();
+        previewBox.setSelectionRange(0, text.length);
+        const copied = document.execCommand('copy');
+        if (copied) {
+          showToast(successMsg, 'success');
+          return;
+        }
+      } catch (_) {}
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg, 'success'),
+          () => showToast('Texto listo en el cuadro inferior para copiar manualmente.', 'info')
+        );
+      } else {
+        showToast('Texto listo en el cuadro inferior para copiar manualmente.', 'info');
+      }
+    }
+
+    function copyJsonBackup() {
+      const jsonStr = JSON.stringify(stateToFirebase(appState), null, 2);
+      copyTextFallback(jsonStr, 'Respaldo JSON copiado al portapapeles.');
+    }
+
+    function downloadJsonBackup() {
+      try {
+        const jsonStr = JSON.stringify(stateToFirebase(appState), null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `comparapedidos-respaldo-${getTodayIso()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Archivo JSON descargado.', 'success');
+      } catch (err) {
+        showToast('No se pudo descargar el archivo JSON en este navegador.', 'error');
+      }
+    }
+
+    function exportPricesCsv() {
+      const store = getActiveStore();
+      const storeOffers = getStoreOffers();
+      const rows = ['Sucursal,Proveedor,ProductoBase,ProductoLista,Categoria,Presentacion,Unidades,PrecioEmpaque,PrecioUnitario,Fecha'];
+
+      Object.values(storeOffers).forEach(off => {
+        const prod = appState.products.find(p => p.id === off.productId);
+        const sup = appState.suppliers.find(s => s.id === off.supplierId);
+        const csvLine = [
+          store.name,
+          sup ? sup.name : 'Proveedor',
+          prod ? prod.name : '',
+          off.rawName || '',
+          prod ? prod.category : 'General',
+          off.presentation || 'UND',
+          off.unitsPerPack || 1,
+          off.packPrice ?? '',
+          off.unitPrice ?? '',
+          off.updatedAt || ''
+        ].map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',');
+        rows.push(csvLine);
+      });
+
+      const csvContent = rows.join('\n');
+      try {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `comparapedidos-precios-${getTodayIso()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Archivo CSV exportado.', 'success');
+      } catch (_) {
+        copyTextFallback(csvContent, 'CSV copiado al portapapeles.');
+      }
+    }
+
+    function toggleImportJsonBox() {
+      document.getElementById('importJsonBox').classList.toggle('hidden');
+    }
+
+    function handleJsonFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('importJsonTextarea').value = String(e.target.result || '');
+      };
+      reader.readAsText(file);
+    }
+
+    function importJsonFromTextarea() {
+      const raw = document.getElementById('importJsonTextarea').value.trim();
+      if (!raw) {
+        showToast('Pega o carga un JSON válido antes de importar.', 'error');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        appState = stateFromFirebase(parsed);
+        saveAppState();
+        document.getElementById('importJsonBox').classList.add('hidden');
+        document.getElementById('importJsonTextarea').value = '';
+        renderAllViews();
+        showToast('¡Respaldo JSON importado y sincronizado!', 'success');
+      } catch (err) {
+        showToast('El JSON no tiene un formato válido.', 'error');
+      }
+    }
+
+    function resetDemoData() {
+      appState = getDefaultState();
+      saveAppState();
+      renderAllViews();
+      showToast('Datos restaurados a valores iniciales.', 'info');
+    }
+
+    /**
+     * =========================================================================
+     * RENDERIZADO GENERAL DE SELECTORES Y VISTAS
+     * =========================================================================
+     */
+    function renderStoreSelector() {
+      const select = document.getElementById('storeSelect');
+      select.innerHTML = appState.stores.map(st =>
+        `<option value="${escapeHtml(st.id)}" ${st.id === appState.activeStoreId ? 'selected' : ''}>${escapeHtml(st.name)}</option>`
+      ).join('');
+    }
+
+    function renderSupplierSelectors(preferredSupplierId = null) {
+      const updateSelect = document.getElementById('updateSupplierSelect');
+      const currentVal = preferredSupplierId || updateSelect.value || (appState.suppliers[0] && appState.suppliers[0].id) || '';
+
+      updateSelect.innerHTML = appState.suppliers.map(sup => {
+        const dateBadge = sup.lastUpdate ? ` (Última: ${formatDateShort(sup.lastUpdate)})` : '';
+        return `<option value="${escapeHtml(sup.id)}" ${sup.id === currentVal ? 'selected' : ''}>${escapeHtml(sup.name)}${escapeHtml(dateBadge)}</option>`;
+      }).join('');
+
+      renderSupplierMetaHint();
+
+      const compareSupSelect = document.getElementById('compareSupplier');
+      const prevCompareSup = compareSupSelect.value;
+      compareSupSelect.innerHTML =
+        `<option value="">Todos los proveedores</option>` +
+        appState.suppliers.map(sup => `<option value="${escapeHtml(sup.id)}">${escapeHtml(sup.name)}</option>`).join('');
+      if (prevCompareSup && appState.suppliers.some(s => s.id === prevCompareSup)) {
+        compareSupSelect.value = prevCompareSup;
+      }
+    }
+
+    function renderSupplierMetaHint() {
+      const selId = document.getElementById('updateSupplierSelect').value;
+      const sup = appState.suppliers.find(s => s.id === selId);
+      const hint = document.getElementById('supplierMetaHint');
+      if (!sup) {
+        hint.textContent = '';
+        return;
+      }
+      hint.textContent = sup.phone
+        ? `WhatsApp registrado: ${sup.phone} • Última lista: ${formatDateShort(sup.lastUpdate)}`
+        : `Última lista: ${formatDateShort(sup.lastUpdate)} • Sin teléfono WhatsApp registrado`;
+    }
+
+    function renderCategoryFilter() {
+      const catSelect = document.getElementById('compareCategory');
+      const prevCat = catSelect.value;
+      const categories = Array.from(
+        new Set(appState.products.map(p => (p.category || 'General').trim()).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b, 'es'));
+
+      catSelect.innerHTML =
+        `<option value="">Todas las categorías</option>` +
+        categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      if (prevCat && categories.includes(prevCat)) {
+        catSelect.value = prevCat;
+      }
+    }
+
+    function renderAllViews() {
+      renderStoreSelector();
+      renderSupplierSelectors();
+      renderCategoryFilter();
+      renderCompareTab();
+      renderWhatsAppTab();
+      renderCatalogTab();
+      updateOrderBadges();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAllViews();
+      pullFromFirebaseOnStart();
+    });
+  </script>
+</body>
+</html>
