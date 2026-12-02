@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -72,8 +72,8 @@
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
             ComparaPedidos
           </h1>
-          <p class="text-xs text-teal-700 font-medium truncate">
-            Optimización de compras
+          <p id="syncStatusText" class="text-xs text-teal-700 font-medium truncate">
+            Optimización de compras • Sync Firebase
           </p>
         </div>
       </div>
@@ -303,7 +303,7 @@ Producto, Presentación, Unidades, PrecioBulto
         <div>
           <h2 class="text-base font-bold text-slate-900">Respaldo y Portabilidad de Datos</h2>
           <p class="text-xs text-slate-500">
-            Exporta o importa todo tu estado en JSON, o descarga una tabla CSV de precios vigentes.
+            Sincronizado en tiempo real con Firebase y respaldado en tu navegador. Exporta o importa JSON/CSV cuando quieras.
           </p>
         </div>
 
@@ -384,8 +384,6 @@ Producto, Presentación, Unidades, PrecioBulto
     /**
      * =========================================================================
      * CONFIGURACIÓN PWA INLINE (MANIFEST + SERVICE WORKER)
-     * Funciona de forma segura en HTTP/HTTPS (incluyendo GitHub Pages) con
-     * respaldo elegante si el entorno bloquea workers o blobs.
      * =========================================================================
      */
     (function setupPwaSupport() {
@@ -446,12 +444,8 @@ Producto, Presentación, Unidades, PrecioBulto
               `;
               const swBlob = new Blob([swCode], { type: 'application/javascript' });
               const swUrl = URL.createObjectURL(swBlob);
-              navigator.serviceWorker.register(swUrl).catch(() => {
-                // Respaldo silencioso si el host restringe service workers desde blob
-              });
-            } catch (_) {
-              // Fallback sin interrumpir la app
-            }
+              navigator.serviceWorker.register(swUrl).catch(() => {});
+            } catch (_) {}
           });
         }
       }
@@ -459,10 +453,12 @@ Producto, Presentación, Unidades, PrecioBulto
 
     /**
      * =========================================================================
-     * ESTADO Y PERSISTENCIA EN LOCALSTORAGE
+     * ESTADO, LOCALSTORAGE Y SINCRONIZACIÓN FIREBASE REALTIME DATABASE
      * =========================================================================
      */
     const STORAGE_KEY = 'comparapedidos_db_v1';
+    const FIREBASE_DB_URL = 'https://comparapedidos-sync-default-rtdb.firebaseio.com';
+    let isRemoteSyncing = false;
 
     function getTodayIso() {
       const now = new Date();
@@ -499,48 +495,174 @@ Producto, Presentación, Unidades, PrecioBulto
           { id: 'prod-tocineta-ahumada', name: 'Tocineta Ahumada', category: 'Charcutería y Carnes' },
           { id: 'prod-queso-mozzarella', name: 'Queso Mozzarella', category: 'Lácteos y Quesos' }
         ],
-        // Ofertas indexadas por storeId -> offerId -> datos de precio
         offersByStore: {
-          'store-mi-puchito': {
-            'off-1': {
-              id: 'off-1',
-              productId: 'prod-chuleta-ahumada',
-              rawName: 'CHULETA AHUMADA A GRANEL (2 PEINES)',
-              supplierId: 'sup-monarca',
-              presentation: 'KG',
-              unitsPerPack: 1,
-              packPrice: null,
-              unitPrice: 5.60,
-              updatedAt: '2026-11-30'
-            },
-            'off-2': {
-              id: 'off-2',
-              productId: 'prod-tocineta-ahumada',
-              rawName: 'TOCINETA AHUMADA A GRANEL (4 PIEZAS)',
-              supplierId: 'sup-monarca',
-              presentation: 'KG',
-              unitsPerPack: 1,
-              packPrice: null,
-              unitPrice: 7.75,
-              updatedAt: '2026-11-30'
-            },
-            'off-3': {
-              id: 'off-3',
-              productId: 'prod-queso-mozzarella',
-              rawName: 'Queso Mozzarella barra de 2.8 kg Bravone',
-              supplierId: 'sup-alimentos-franco',
-              presentation: 'KG',
-              unitsPerPack: 1,
-              packPrice: null,
-              unitPrice: 10.30,
-              updatedAt: '2026-11-30'
-            }
-          }
+          'store-mi-puchito': {}
         },
-        // Cantidades seleccionadas por storeId -> offerId -> cantidad
         orderByStore: {
           'store-mi-puchito': {}
         }
+      };
+    }
+
+    function toArraySafe(val) {
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
+      return [];
+    }
+
+    /**
+     * Convierte la estructura de Firebase Realtime Database (activeStore, stores,
+     * providers, products, prices, cart) o un respaldo en appState.
+     */
+    function stateFromFirebase(raw) {
+      const def = getDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+
+      // Si ya viene en formato appState
+      if (raw.offersByStore || raw.suppliers) {
+        return normalizeState(raw);
+      }
+
+      const rawStores = toArraySafe(raw.stores);
+      const stores = rawStores.length > 0
+        ? rawStores.map((s, idx) =>
+            typeof s === 'string'
+              ? { id: `store-${idx}`, name: s }
+              : { id: String(s.id || `store-${idx}`), name: String(s.name || 'Tienda') }
+          )
+        : def.stores;
+
+      let activeStoreId = stores[0].id;
+      if (raw.activeStore) {
+        const matchByName = stores.find(s => normalizeText(s.name) === normalizeText(raw.activeStore));
+        const matchById = stores.find(s => s.id === raw.activeStore);
+        if (matchByName) activeStoreId = matchByName.id;
+        else if (matchById) activeStoreId = matchById.id;
+      }
+
+      const rawProviders = toArraySafe(raw.providers);
+      const suppliers = rawProviders.length > 0
+        ? rawProviders.map((p, idx) => ({
+            id: String(p.id || `sup-${idx}`),
+            name: String(p.name || 'Proveedor'),
+            phone: String(p.phone || p.whatsapp || ''),
+            lastUpdate: String(p.lastUpdate || p.updatedAt || getTodayIso())
+          }))
+        : def.suppliers;
+
+      const rawProducts = toArraySafe(raw.products);
+      const products = rawProducts.length > 0
+        ? rawProducts.map((pr, idx) => ({
+            id: String(pr.id || `prod-${idx}`),
+            name: String(pr.name || pr.title || 'Producto'),
+            category: String(pr.category || inferCategoryFromName(pr.name || ''))
+          }))
+        : def.products;
+
+      const offersByStore = {};
+      const orderByStore = {};
+      stores.forEach(st => {
+        offersByStore[st.id] = {};
+        orderByStore[st.id] = {};
+      });
+
+      const rawPrices = toArraySafe(raw.prices);
+      rawPrices.forEach((pr, idx) => {
+        if (!pr || typeof pr !== 'object') return;
+        const targetStoreId = pr.storeId && offersByStore[pr.storeId] ? pr.storeId : activeStoreId;
+        const offerId = String(pr.id || `off-fb-${idx}`);
+        const units = Number(pr.unitsPerPack) > 0 ? Number(pr.unitsPerPack) : 1;
+        const packPrice = pr.packPrice !== undefined && pr.packPrice !== null && Number(pr.packPrice) > 0
+          ? Number(pr.packPrice)
+          : null;
+        const unitPrice = Number(pr.unitPrice) > 0
+          ? Number(pr.unitPrice)
+          : computeUnitPrice(units, packPrice, pr.price);
+
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0) return;
+
+        offersByStore[targetStoreId][offerId] = {
+          id: offerId,
+          productId: String(pr.productId || ''),
+          rawName: String(pr.originalName || pr.rawName || pr.name || ''),
+          supplierId: String(pr.providerId || pr.supplierId || ''),
+          presentation: String(pr.presentation || 'UND'),
+          unitsPerPack: units,
+          packPrice,
+          unitPrice,
+          updatedAt: String(pr.updatedAt || getTodayIso())
+        };
+      });
+
+      const rawCart = toArraySafe(raw.cart);
+      rawCart.forEach(c => {
+        if (!c || typeof c !== 'object') return;
+        const offerId = String(c.offerId || c.priceId || c.id || '');
+        const qty = Number(c.qty || c.quantity || 0);
+        if (offerId && qty > 0) {
+          orderByStore[activeStoreId][offerId] = qty;
+        }
+      });
+
+      return normalizeState({
+        activeStoreId,
+        stores,
+        suppliers,
+        products,
+        offersByStore,
+        orderByStore
+      });
+    }
+
+    /**
+     * Convierte appState a la estructura limpia de Firebase Realtime Database.
+     */
+    function stateToFirebase(state) {
+      const activeStoreObj = state.stores.find(s => s.id === state.activeStoreId) || state.stores[0];
+      const prices = [];
+      const cart = [];
+
+      state.stores.forEach(st => {
+        const storeOffers = state.offersByStore[st.id] || {};
+        Object.values(storeOffers).forEach(off => {
+          prices.push({
+            id: off.id,
+            storeId: st.id,
+            productId: off.productId,
+            providerId: off.supplierId,
+            originalName: off.rawName || '',
+            presentation: off.presentation || 'UND',
+            unitsPerPack: off.unitsPerPack || 1,
+            packPrice: off.packPrice ?? null,
+            unitPrice: off.unitPrice,
+            updatedAt: off.updatedAt || getTodayIso()
+          });
+        });
+
+        const storeOrder = state.orderByStore[st.id] || {};
+        Object.entries(storeOrder).forEach(([offerId, qty]) => {
+          if (Number(qty) > 0) {
+            cart.push({
+              offerId,
+              storeId: st.id,
+              qty: Number(qty)
+            });
+          }
+        });
+      });
+
+      return {
+        activeStore: activeStoreObj ? activeStoreObj.name : 'Mi Puchito',
+        stores: state.stores,
+        providers: state.suppliers.map(s => ({
+          id: s.id,
+          name: s.name,
+          phone: s.phone || '',
+          lastUpdate: s.lastUpdate || getTodayIso()
+        })),
+        products: state.products,
+        prices,
+        cart
       };
     }
 
@@ -593,12 +715,63 @@ Producto, Presentación, Unidades, PrecioBulto
       }
     }
 
+    function setSyncStatus(label, isError = false) {
+      const el = document.getElementById('syncStatusText');
+      if (!el) return;
+      el.textContent = label;
+      el.className = isError
+        ? 'text-xs text-rose-600 font-semibold truncate'
+        : 'text-xs text-teal-700 font-medium truncate';
+    }
+
+    async function pushToFirebase() {
+      if (isRemoteSyncing) return;
+      try {
+        setSyncStatus('Guardando en Firebase...');
+        const payload = stateToFirebase(appState);
+        const res = await fetch(`${FIREBASE_DB_URL}/.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSyncStatus('Optimización de compras • Sincronizado');
+      } catch (err) {
+        console.warn('Error al sincronizar con Firebase:', err);
+        setSyncStatus('Sin conexión a Firebase • Respaldo local', true);
+      }
+    }
+
+    async function pullFromFirebaseOnStart() {
+      try {
+        setSyncStatus('Cargando desde Firebase...');
+        const res = await fetch(`${FIREBASE_DB_URL}/.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const remoteData = await res.json();
+
+        if (remoteData && typeof remoteData === 'object') {
+          isRemoteSyncing = true;
+          appState = stateFromFirebase(remoteData);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          isRemoteSyncing = false;
+          renderAllViews();
+          setSyncStatus('Optimización de compras • Sincronizado');
+        } else {
+          await pushToFirebase();
+        }
+      } catch (err) {
+        console.warn('No se pudo leer Firebase al iniciar, usando respaldo local:', err);
+        setSyncStatus('Modo local • Revisa conexión Firebase', true);
+      }
+    }
+
     function saveAppState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
         showToast('Error al guardar en el almacenamiento local del navegador.', 'error');
       }
+      pushToFirebase();
     }
 
     function getActiveStore() {
@@ -662,10 +835,6 @@ Producto, Presentación, Unidades, PrecioBulto
       return `$${val.toFixed(2)}`;
     }
 
-    /**
-     * Limpia números de teléfono para enlaces wa.me:
-     * Elimina signos +, espacios, guiones, paréntesis y ceros iniciales.
-     */
     function sanitizeWhatsAppPhone(rawPhone) {
       if (!rawPhone) return '';
       let cleaned = String(rawPhone).replace(/[^0-9]/g, '');
@@ -717,11 +886,9 @@ Producto, Presentación, Unidades, PrecioBulto
       if (typeof val !== 'string') return NaN;
       let clean = val.trim().replace(/\$/g, '').replace(/\s+/g, '');
       if (!clean) return NaN;
-      // Si tiene coma y punto, asumir coma como miles
       if (clean.includes(',') && clean.includes('.')) {
         clean = clean.replace(/,/g, '');
       } else if (clean.includes(',')) {
-        // Si la coma separa decimales (ej. 23,20)
         const commaParts = clean.split(',');
         if (commaParts.length === 2 && commaParts[1].length <= 2) {
           clean = `${commaParts[0]}.${commaParts[1]}`;
@@ -751,16 +918,12 @@ Producto, Presentación, Unidades, PrecioBulto
       return NaN;
     }
 
-    /**
-     * Intenta parsear texto como JSON (arreglo o contenedor de ítems) o como CSV de 4 columnas.
-     */
     function parsePriceListInput(rawText) {
       const trimmed = (rawText || '').trim();
       if (!trimmed) {
         return { items: [], error: 'El cuadro de texto está vacío.' };
       }
 
-      // 1. Intentar JSON si comienza con [ o {
       if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
         try {
           const parsed = JSON.parse(trimmed);
@@ -826,18 +989,15 @@ Producto, Presentación, Unidades, PrecioBulto
         }
       }
 
-      // 2. Parsear CSV de 4 columnas: Producto, Presentación, Unidades, PrecioBulto
       const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const items = [];
 
       lines.forEach((line, idx) => {
-        // Omitir encabezado si el usuario incluyó cabecera de columnas
         const lower = line.toLowerCase();
         if (idx === 0 && lower.includes('producto') && lower.includes('presentacion') && lower.includes('precio')) {
           return;
         }
 
-        // Soportar coma o punto y coma como separador
         const delimiter = line.includes(';') && !line.includes(',') ? ';' : ',';
         const parts = line.split(delimiter).map(p => p.trim().replace(/^["']|["']$/g, ''));
 
@@ -849,7 +1009,6 @@ Producto, Presentación, Unidades, PrecioBulto
         let priceVal = NaN;
 
         if (parts.length >= 4) {
-          // Formato estándar 4 columnas: Producto, Presentación, Unidades, PrecioBulto
           const lastPrice = parseNumberSafe(parts[parts.length - 1]);
           const prevUnits = parseNumberSafe(parts[parts.length - 2]);
           presentation = parts[parts.length - 3] || 'UND';
@@ -891,9 +1050,6 @@ Producto, Presentación, Unidades, PrecioBulto
       return { items, error: null };
     }
 
-    /**
-     * Busca coincidencia con productos existentes en el catálogo según palabras clave.
-     */
     function findBestMatchingProductId(rawProductName) {
       if (!Array.isArray(appState.products) || appState.products.length === 0) return '__NEW__';
       const normRaw = normalizeText(rawProductName);
@@ -1136,7 +1292,6 @@ Producto, Presentación, Unidades, PrecioBulto
           targetProductId = newProdId;
         }
 
-        // Buscar si ya existe oferta de este mismo proveedor y producto/presentación
         const existingKey = Object.keys(storeOffers).find(k => {
           const off = storeOffers[k];
           return (
@@ -1219,7 +1374,6 @@ Producto, Presentación, Unidades, PrecioBulto
         return;
       }
 
-      // Agrupar ofertas por producto base
       const groupedByProduct = {};
       offersArray.forEach(off => {
         if (supVal && off.supplierId !== supVal) return;
@@ -1261,7 +1415,6 @@ Producto, Presentación, Unidades, PrecioBulto
       }
 
       resultsContainer.innerHTML = groups.map(group => {
-        // Ordenar ofertas de menor a mayor precio unitario
         const sortedOffers = [...group.offers].sort((a, b) => a.unitPrice - b.unitPrice);
         const minUnitPrice = sortedOffers[0].unitPrice;
 
@@ -1303,7 +1456,6 @@ Producto, Presentación, Unidades, PrecioBulto
                   }
                 </div>
 
-                <!-- Controles de cantidad para pedido -->
                 <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-xl p-1 shadow-2xs">
                   <button type="button" onclick="adjustOrderQty('${escapeHtml(off.id)}', -1)" aria-label="Restar cantidad" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-center cursor-pointer">
                     −
@@ -1392,7 +1544,6 @@ Producto, Presentación, Unidades, PrecioBulto
       const storeOffers = getStoreOffers();
       const storeOrder = getStoreOrder();
 
-      // Agrupar ítems con cantidad > 0 por proveedor
       const bySupplier = {};
       Object.entries(storeOrder).forEach(([offerId, rawQty]) => {
         const qty = Number(rawQty || 0);
@@ -1693,9 +1844,7 @@ Producto, Presentación, Unidades, PrecioBulto
           showToast(successMsg, 'success');
           return;
         }
-      } catch (_) {
-        // Continuar con clipboard API si execCommand no aplica
-      }
+      } catch (_) {}
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(
@@ -1708,13 +1857,13 @@ Producto, Presentación, Unidades, PrecioBulto
     }
 
     function copyJsonBackup() {
-      const jsonStr = JSON.stringify(appState, null, 2);
+      const jsonStr = JSON.stringify(stateToFirebase(appState), null, 2);
       copyTextFallback(jsonStr, 'Respaldo JSON copiado al portapapeles.');
     }
 
     function downloadJsonBackup() {
       try {
-        const jsonStr = JSON.stringify(appState, null, 2);
+        const jsonStr = JSON.stringify(stateToFirebase(appState), null, 2);
         const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1793,12 +1942,12 @@ Producto, Presentación, Unidades, PrecioBulto
 
       try {
         const parsed = JSON.parse(raw);
-        appState = normalizeState(parsed);
+        appState = stateFromFirebase(parsed);
         saveAppState();
         document.getElementById('importJsonBox').classList.add('hidden');
         document.getElementById('importJsonTextarea').value = '';
         renderAllViews();
-        showToast('¡Respaldo JSON importado correctamente!', 'success');
+        showToast('¡Respaldo JSON importado y sincronizado!', 'success');
       } catch (err) {
         showToast('El JSON no tiene un formato válido.', 'error');
       }
@@ -1883,9 +2032,9 @@ Producto, Presentación, Unidades, PrecioBulto
       updateOrderBadges();
     }
 
-    // Inicialización al cargar el documento
     document.addEventListener('DOMContentLoaded', () => {
       renderAllViews();
+      pullFromFirebaseOnStart();
     });
   </script>
 </body>
