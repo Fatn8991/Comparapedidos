@@ -155,7 +155,7 @@
           </p>
         </div>
 
-        <!-- 1. Selector de Proveedor + Agregar Nuevo -->
+        <!-- 1. Selector de Proveedor + Agregar Nuevo + Borrar Lista -->
         <div class="space-y-2">
           <label for="updateSupplierSelect" class="block text-sm font-bold text-slate-800">
             1. Proveedor que envía la lista
@@ -164,6 +164,9 @@
             <select id="updateSupplierSelect" onchange="renderSupplierMetaHint()" class="flex-1 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none"></select>
             <button type="button" onclick="toggleNewSupplierBox()" class="rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-sm px-4 py-2.5 transition cursor-pointer shrink-0">
               + Nuevo proveedor
+            </button>
+            <button type="button" id="btnDeleteSupplierOffers" onclick="deleteSelectedSupplierOffers()" class="rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-sm px-4 py-2.5 transition cursor-pointer shrink-0">
+              Borrar lista
             </button>
           </div>
           <p id="supplierMetaHint" class="text-xs text-slate-500"></p>
@@ -1169,6 +1172,56 @@ Producto, Presentación, Unidades, PrecioBulto
       showToast(`Proveedor "${name}" agregado.`, 'success');
     }
 
+    function countSupplierOffersInActiveStore(supplierId) {
+      if (!supplierId) return 0;
+      const storeOffers = getStoreOffers();
+      return Object.values(storeOffers).filter(off => off && off.supplierId === supplierId).length;
+    }
+
+    function deleteSelectedSupplierOffers() {
+      const selectEl = document.getElementById('updateSupplierSelect');
+      const supplierId = selectEl ? selectEl.value : '';
+      const supplier = appState.suppliers.find(s => s.id === supplierId);
+
+      if (!supplier) {
+        showToast('Selecciona un proveedor válido.', 'error');
+        return;
+      }
+
+      const store = getActiveStore();
+      const storeOffers = getStoreOffers();
+      const matchingOfferIds = Object.keys(storeOffers).filter(
+        offerId => storeOffers[offerId] && storeOffers[offerId].supplierId === supplier.id
+      );
+
+      if (matchingOfferIds.length === 0) {
+        showToast(`No hay ofertas de "${supplier.name}" en ${store.name}.`, 'info');
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `¿Borrar ${matchingOfferIds.length} oferta(s) de "${supplier.name}" en la sucursal "${store.name}"? Esta acción también eliminará cantidades de este proveedor en el pedido actual.`
+      );
+      if (!confirmed) return;
+
+      matchingOfferIds.forEach(offerId => {
+        delete storeOffers[offerId];
+      });
+
+      const storeOrder = getStoreOrder();
+      matchingOfferIds.forEach(offerId => {
+        if (Object.prototype.hasOwnProperty.call(storeOrder, offerId)) {
+          delete storeOrder[offerId];
+        }
+      });
+
+      saveAppState();
+      renderSupplierMetaHint();
+      renderCompareTab();
+      renderWhatsAppTab();
+      showToast(`Se borraron ${matchingOfferIds.length} oferta(s) de ${supplier.name} en ${store.name}.`, 'success');
+    }
+
     function showUpdateStatus(msg, isError = true) {
       const banner = document.getElementById('updateStatusBanner');
       banner.className = 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 ';
@@ -2014,13 +2067,22 @@ Producto, Presentación, Unidades, PrecioBulto
       const selId = document.getElementById('updateSupplierSelect').value;
       const sup = appState.suppliers.find(s => s.id === selId);
       const hint = document.getElementById('supplierMetaHint');
+      const btnDel = document.getElementById('btnDeleteSupplierOffers');
       if (!sup) {
         hint.textContent = '';
+        if (btnDel) {
+          btnDel.disabled = true;
+          btnDel.classList.add('opacity-50');
+        }
         return;
       }
-      hint.textContent = sup.phone
-        ? `WhatsApp registrado: ${sup.phone} • Última lista: ${formatDateShort(sup.lastUpdate)}`
-        : `Última lista: ${formatDateShort(sup.lastUpdate)} • Sin teléfono WhatsApp registrado`;
+      const count = countSupplierOffersInActiveStore(sup.id);
+      if (btnDel) {
+        btnDel.disabled = count === 0;
+        btnDel.classList.toggle('opacity-50', count === 0);
+      }
+      const phonePart = sup.phone ? `WhatsApp: ${sup.phone} • ` : '';
+      hint.textContent = `${phonePart}Última lista: ${formatDateShort(sup.lastUpdate)} • Ofertas en sucursal: ${count}`;
     }
 
     function renderCategoryFilter() {
