@@ -39,7 +39,6 @@
   </script>
 
   <style>
-    /* Ajustes base y scroll limpio para experiencia móvil */
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #f8fafc;
@@ -63,7 +62,6 @@
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <!-- Icono Carrito SVG -->
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
           </svg>
@@ -101,7 +99,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">Comparador de Precios Unitarios</h2>
-            <p class="text-xs text-slate-500">Compara el costo por unidad o kilogramo entre proveedores y arma tu pedido.</p>
+            <p class="text-xs text-slate-500">Compara el costo por unidad o kilogramo y elige pedir por bulto/empaque o por unidad.</p>
           </div>
           <button type="button" onclick="clearOrderQuantities()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition cursor-pointer">
             Limpiar pedido (<span id="orderTotalBadge">0</span>)
@@ -135,7 +133,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">Pedidos Listos para WhatsApp</h2>
-          <p class="text-xs text-slate-500">Agrupados automáticamente por proveedor según las cantidades elegidas en Comparar.</p>
+          <p class="text-xs text-slate-500">Agrupados automáticamente por proveedor respetando si pediste bulto/empaque o unidad.</p>
         </div>
         <button type="button" onclick="switchTab('comparar')" class="text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-2 rounded-xl transition cursor-pointer">
           + Agregar más productos
@@ -155,7 +153,6 @@
           </p>
         </div>
 
-        <!-- 1. Selector de Proveedor + Agregar Nuevo + Borrar Lista -->
         <div class="space-y-2">
           <label for="updateSupplierSelect" class="block text-sm font-bold text-slate-800">
             1. Proveedor que envía la lista
@@ -165,13 +162,9 @@
             <button type="button" onclick="toggleNewSupplierBox()" class="rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-sm px-4 py-2.5 transition cursor-pointer shrink-0">
               + Nuevo proveedor
             </button>
-            <button type="button" id="btnDeleteSupplierOffers" onclick="deleteSelectedSupplierOffers()" class="rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-sm px-4 py-2.5 transition cursor-pointer shrink-0">
-              Borrar lista
-            </button>
           </div>
           <p id="supplierMetaHint" class="text-xs text-slate-500"></p>
 
-          <!-- Formulario Inline para Nuevo Proveedor -->
           <div id="newSupplierBox" class="hidden mt-2 p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
             <p class="text-xs font-bold text-teal-900">Registrar nuevo proveedor</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -189,7 +182,6 @@
           </div>
         </div>
 
-        <!-- Botones Rápidos de Ejemplo y Ayuda IA -->
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="insertSampleCsv()" class="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold text-xs sm:text-sm py-2.5 px-3 transition cursor-pointer">
             <span>⚡</span>
@@ -201,7 +193,6 @@
           </button>
         </div>
 
-        <!-- Panel Ayuda Prompt IA -->
         <div id="aiPromptBox" class="hidden rounded-xl bg-slate-900 text-slate-100 p-3.5 space-y-2 border border-slate-800">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-emerald-400">Prompt sugerido para extraer listas con IA</span>
@@ -216,7 +207,6 @@ Producto, Presentación, Unidades, PrecioBulto
 - Usa punto decimal (ej. 23.20) y no uses comas dentro de los campos.</pre>
         </div>
 
-        <!-- 2. Textarea CSV o JSON -->
         <div class="space-y-1.5">
           <label for="updateInputArea" class="block text-sm font-bold text-slate-800">
             2. Pega líneas CSV (`Producto, Presentación, Unidades, PrecioBulto`) o JSON
@@ -224,7 +214,6 @@ Producto, Presentación, Unidades, PrecioBulto
           <textarea id="updateInputArea" rows="7" placeholder="HARINA PAN BLANCA 1KG X20, Bulto x20, 20, 23.20&#10;ARROZ MARY 1KG, Bulto x24, 24, 26.40&#10;o pega un JSON de productos..." class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 p-3 text-xs sm:text-sm font-mono text-slate-800 outline-none transition"></textarea>
         </div>
 
-        <!-- Botón Procesar -->
         <button type="button" onclick="processPreviewInput()" class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
           <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -232,11 +221,9 @@ Producto, Presentación, Unidades, PrecioBulto
           <span>Procesar y Previsualizar Cambios</span>
         </button>
 
-        <!-- Mensaje de Validación / Error -->
         <div id="updateStatusBanner" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2"></div>
       </div>
 
-      <!-- Vista Previa de Cambios -->
       <div id="previewSection" class="hidden bg-white rounded-2xl border-2 border-emerald-500/60 p-4 sm:p-5 shadow-md space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
@@ -258,8 +245,6 @@ Producto, Presentación, Unidades, PrecioBulto
 
     <!-- ==================== PESTAÑA 4: CATÁLOGO ==================== -->
     <section id="tab-catalogo" class="tab-panel hidden space-y-4">
-
-      <!-- Gestión de Tiendas / Sucursales -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <h2 class="text-base font-bold text-slate-900">Tiendas y Sucursales</h2>
         <div class="flex gap-2">
@@ -271,7 +256,6 @@ Producto, Presentación, Unidades, PrecioBulto
         <div id="storesList" class="flex flex-wrap gap-2 pt-1"></div>
       </div>
 
-      <!-- Gestión de Proveedores -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">Proveedores y WhatsApp</h2>
@@ -287,7 +271,6 @@ Producto, Presentación, Unidades, PrecioBulto
         <div id="suppliersCatalogList" class="divide-y divide-slate-100"></div>
       </div>
 
-      <!-- Gestión de Productos Base del Catálogo -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-base font-bold text-slate-900">Productos del Catálogo (<span id="catalogProductCount">0</span>)</h2>
@@ -304,7 +287,6 @@ Producto, Presentación, Unidades, PrecioBulto
         <div id="catalogProductsList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
       </div>
 
-      <!-- Respaldo y Restauración (JSON y CSV) -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">Respaldo y Portabilidad de Datos</h2>
@@ -328,7 +310,6 @@ Producto, Presentación, Unidades, PrecioBulto
           </button>
         </div>
 
-        <!-- Área de Importación JSON -->
         <div id="importJsonBox" class="hidden space-y-2 pt-2 border-t border-slate-100">
           <label for="importJsonTextarea" class="block text-xs font-bold text-slate-700">
             Pega aquí el JSON de respaldo o selecciona un archivo .json:
@@ -345,7 +326,6 @@ Producto, Presentación, Unidades, PrecioBulto
           </div>
         </div>
 
-        <!-- Visor opcional de JSON al copiar/exportar -->
         <textarea id="backupOutputPreview" rows="4" readonly class="hidden w-full rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 p-2.5 text-[11px] font-mono outline-none"></textarea>
       </div>
     </section>
@@ -387,11 +367,6 @@ Producto, Presentación, Unidades, PrecioBulto
   </nav>
 
   <script>
-    /**
-     * =========================================================================
-     * CONFIGURACIÓN PWA INLINE (MANIFEST + SERVICE WORKER)
-     * =========================================================================
-     */
     (function setupPwaSupport() {
       try {
         const svgIcon = encodeURIComponent(
@@ -457,11 +432,6 @@ Producto, Presentación, Unidades, PrecioBulto
       }
     })();
 
-    /**
-     * =========================================================================
-     * ESTADO, LOCALSTORAGE Y SINCRONIZACIÓN FIREBASE REALTIME DATABASE
-     * =========================================================================
-     */
     const STORAGE_KEY = 'comparapedidos_db_v1';
     const FIREBASE_DB_URL = 'https://comparapedidos-sync-default-rtdb.firebaseio.com';
     let isRemoteSyncing = false;
@@ -516,10 +486,41 @@ Producto, Presentación, Unidades, PrecioBulto
       return [];
     }
 
-    /**
-     * Convierte la estructura de Firebase Realtime Database (activeStore, stores,
-     * providers, products, prices, cart) o un respaldo en appState.
-     */
+    function offerSupportsPack(offer) {
+      return Boolean(offer && Number(offer.unitsPerPack) > 1 && offer.packPrice !== null && offer.packPrice !== undefined && Number(offer.packPrice) > 0);
+    }
+
+    function getDefaultModeForOffer(offer) {
+      return offerSupportsPack(offer) ? 'pack' : 'unit';
+    }
+
+    function normalizeOrderEntry(rawEntry, offer) {
+      const defaultMode = getDefaultModeForOffer(offer);
+      if (rawEntry && typeof rawEntry === 'object') {
+        const qty = Math.max(0, Number(rawEntry.qty ?? rawEntry.quantity ?? 0) || 0);
+        const requestedMode = rawEntry.mode === 'unit' || rawEntry.mode === 'pack' ? rawEntry.mode : defaultMode;
+        const mode = requestedMode === 'pack' && !offerSupportsPack(offer) ? 'unit' : requestedMode;
+        return { qty, mode };
+      }
+      const qty = Math.max(0, Number(rawEntry || 0) || 0);
+      return { qty, mode: defaultMode };
+    }
+
+    function getLineUnitPrice(offer, mode) {
+      if (!offer) return 0;
+      if (mode === 'pack' && offerSupportsPack(offer)) {
+        return Number(offer.packPrice);
+      }
+      return Number(offer.unitPrice);
+    }
+
+    function getModeLabel(offer, mode) {
+      if (mode === 'pack' && offerSupportsPack(offer)) {
+        return `${offer.presentation || 'Bulto'} (${offer.unitsPerPack} ud)`;
+      }
+      return offer && offer.presentation && offer.unitsPerPack === 1 ? offer.presentation : 'Unidad';
+    }
+
     function stateFromFirebase(raw) {
       const def = getDefaultState();
       if (!raw || typeof raw !== 'object') return def;
@@ -604,8 +605,10 @@ Producto, Presentación, Unidades, PrecioBulto
         if (!c || typeof c !== 'object') return;
         const offerId = String(c.offerId || c.priceId || c.id || '');
         const qty = Number(c.qty || c.quantity || 0);
+        const targetStoreId = c.storeId && orderByStore[c.storeId] ? c.storeId : activeStoreId;
+        const mode = c.mode === 'unit' || c.mode === 'pack' ? c.mode : undefined;
         if (offerId && qty > 0) {
-          orderByStore[activeStoreId][offerId] = qty;
+          orderByStore[targetStoreId][offerId] = mode ? { qty, mode } : qty;
         }
       });
 
@@ -619,9 +622,6 @@ Producto, Presentación, Unidades, PrecioBulto
       });
     }
 
-    /**
-     * Convierte appState a la estructura limpia de Firebase Realtime Database.
-     */
     function stateToFirebase(state) {
       const activeStoreObj = state.stores.find(s => s.id === state.activeStoreId) || state.stores[0];
       const prices = [];
@@ -645,12 +645,15 @@ Producto, Presentación, Unidades, PrecioBulto
         });
 
         const storeOrder = state.orderByStore[st.id] || {};
-        Object.entries(storeOrder).forEach(([offerId, qty]) => {
-          if (Number(qty) > 0) {
+        Object.entries(storeOrder).forEach(([offerId, rawEntry]) => {
+          const off = storeOffers[offerId];
+          const norm = normalizeOrderEntry(rawEntry, off);
+          if (norm.qty > 0) {
             cart.push({
               offerId,
               storeId: st.id,
-              qty: Number(qty)
+              qty: norm.qty,
+              mode: norm.mode
             });
           }
         });
@@ -799,11 +802,6 @@ Producto, Presentación, Unidades, PrecioBulto
       return appState.orderByStore[store.id];
     }
 
-    /**
-     * =========================================================================
-     * UTILIDADES DE UI, FORMATO Y TELÉFONOS WHATSAPP
-     * =========================================================================
-     */
     let toastTimer = null;
     function showToast(message, type = 'success') {
       const banner = document.getElementById('toastBanner');
@@ -881,11 +879,6 @@ Producto, Presentación, Unidades, PrecioBulto
       showToast(`Sucursal activa: ${getActiveStore().name}`, 'info');
     }
 
-    /**
-     * =========================================================================
-     * PARSER DE ENTRADA CSV (4 COLUMNAS) Y JSON
-     * =========================================================================
-     */
     function parseNumberSafe(val) {
       if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
       if (typeof val !== 'string') return NaN;
@@ -1107,11 +1100,6 @@ Producto, Presentación, Unidades, PrecioBulto
         .trim();
     }
 
-    /**
-     * =========================================================================
-     * LÓGICA DE LA PESTAÑA 'ACTUALIZAR'
-     * =========================================================================
-     */
     function insertSampleCsv() {
       const sample = [
         'HARINA PAN BLANCA 1KG X20, Bulto x20, 20, 23.20',
@@ -1170,56 +1158,6 @@ Producto, Presentación, Unidades, PrecioBulto
       renderSupplierSelectors(newSup.id);
       renderSuppliersCatalog();
       showToast(`Proveedor "${name}" agregado.`, 'success');
-    }
-
-    function countSupplierOffersInActiveStore(supplierId) {
-      if (!supplierId) return 0;
-      const storeOffers = getStoreOffers();
-      return Object.values(storeOffers).filter(off => off && off.supplierId === supplierId).length;
-    }
-
-    function deleteSelectedSupplierOffers() {
-      const selectEl = document.getElementById('updateSupplierSelect');
-      const supplierId = selectEl ? selectEl.value : '';
-      const supplier = appState.suppliers.find(s => s.id === supplierId);
-
-      if (!supplier) {
-        showToast('Selecciona un proveedor válido.', 'error');
-        return;
-      }
-
-      const store = getActiveStore();
-      const storeOffers = getStoreOffers();
-      const matchingOfferIds = Object.keys(storeOffers).filter(
-        offerId => storeOffers[offerId] && storeOffers[offerId].supplierId === supplier.id
-      );
-
-      if (matchingOfferIds.length === 0) {
-        showToast(`No hay ofertas de "${supplier.name}" en ${store.name}.`, 'info');
-        return;
-      }
-
-      const confirmed = window.confirm(
-        `¿Borrar ${matchingOfferIds.length} oferta(s) de "${supplier.name}" en la sucursal "${store.name}"? Esta acción también eliminará cantidades de este proveedor en el pedido actual.`
-      );
-      if (!confirmed) return;
-
-      matchingOfferIds.forEach(offerId => {
-        delete storeOffers[offerId];
-      });
-
-      const storeOrder = getStoreOrder();
-      matchingOfferIds.forEach(offerId => {
-        if (Object.prototype.hasOwnProperty.call(storeOrder, offerId)) {
-          delete storeOrder[offerId];
-        }
-      });
-
-      saveAppState();
-      renderSupplierMetaHint();
-      renderCompareTab();
-      renderWhatsAppTab();
-      showToast(`Se borraron ${matchingOfferIds.length} oferta(s) de ${supplier.name} en ${store.name}.`, 'success');
     }
 
     function showUpdateStatus(msg, isError = true) {
@@ -1400,11 +1338,6 @@ Producto, Presentación, Unidades, PrecioBulto
       return 'Víveres';
     }
 
-    /**
-     * =========================================================================
-     * LÓGICA DE LA PESTAÑA 'COMPARAR'
-     * =========================================================================
-     */
     function renderCompareTab() {
       const searchVal = normalizeText(document.getElementById('compareSearch').value);
       const catVal = document.getElementById('compareCategory').value;
@@ -1475,50 +1408,88 @@ Producto, Presentación, Unidades, PrecioBulto
 
         const rowsHtml = sortedOffers.map(off => {
           const isBest = Math.abs(off.unitPrice - minUnitPrice) < 0.0001 && sortedOffers.length > 0;
-          const qty = Number(storeOrder[off.id] || 0);
-          const hasPack = off.unitsPerPack > 1 && off.packPrice !== null;
-          const displayPrice = hasPack ? formatMoney(off.packPrice) : formatMoney(off.unitPrice);
+          const hasPack = offerSupportsPack(off);
+          const orderEntry = normalizeOrderEntry(storeOrder[off.id], off);
+          const qty = orderEntry.qty;
+          const activeMode = orderEntry.mode;
+          const activePrice = getLineUnitPrice(off, activeMode);
           const unitSuffix = off.presentation.toUpperCase().includes('KG') ? '/kg' : '/ud';
 
+          const modeControlHtml = hasPack
+            ? `
+              <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+                <button type="button" onclick="setOrderMode('${escapeHtml(off.id)}', 'pack')" class="px-2 py-1 rounded-[10px] text-[11px] font-bold transition cursor-pointer ${
+                  activeMode === 'pack'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }">
+                  Bulto (${formatMoney(off.packPrice)})
+                </button>
+                <button type="button" onclick="setOrderMode('${escapeHtml(off.id)}', 'unit')" class="px-2 py-1 rounded-[10px] text-[11px] font-bold transition cursor-pointer ${
+                  activeMode === 'unit'
+                    ? 'bg-teal-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }">
+                  Unidad (${formatMoney(off.unitPrice)})
+                </button>
+              </div>
+            `
+            : `
+              <span class="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold border border-slate-200">
+                Por unidad
+              </span>
+            `;
+
           return `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border ${
+            <div class="flex flex-col gap-2.5 p-3 rounded-xl border ${
               isBest ? 'bg-emerald-50/80 border-emerald-300' : 'bg-slate-50/70 border-slate-200/80'
             }">
-              <div class="min-w-0 space-y-0.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-sm font-bold text-slate-900">${escapeHtml(off.supplierName)}</span>
-                  ${
-                    isBest
-                      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Mejor precio unitario</span>`
-                      : ''
-                  }
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-bold text-slate-900">${escapeHtml(off.supplierName)}</span>
+                    ${
+                      isBest
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Mejor precio unitario</span>`
+                        : ''
+                    }
+                  </div>
+                  <p class="text-xs text-slate-600 break-words">
+                    ${escapeHtml(off.rawName || group.product.name)} • <span class="font-medium">${escapeHtml(off.presentation)}</span>
+                    ${hasPack ? ` (${off.unitsPerPack} ud)` : ''}
+                  </p>
                 </div>
-                <p class="text-xs text-slate-600 break-words">
-                  ${escapeHtml(off.rawName || group.product.name)} • <span class="font-medium">${escapeHtml(off.presentation)}</span>
-                  ${hasPack ? ` (${off.unitsPerPack} ud)` : ''}
-                </p>
-              </div>
 
-              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                <div class="text-left sm:text-right">
+                <div class="text-left sm:text-right shrink-0">
                   <p class="text-sm font-extrabold ${isBest ? 'text-emerald-700' : 'text-slate-900'}">
                     ${formatMoney(off.unitPrice)}<span class="text-[11px] font-semibold">${unitSuffix}</span>
                   </p>
                   ${
                     hasPack
-                      ? `<p class="text-[11px] text-slate-500">Bulto/Empaque: ${displayPrice}</p>`
+                      ? `<p class="text-[11px] text-slate-500">Bulto/Empaque: ${formatMoney(off.packPrice)}</p>`
                       : `<p class="text-[11px] text-slate-400">Act: ${escapeHtml(formatDateShort(off.updatedAt))}</p>`
                   }
                 </div>
+              </div>
 
-                <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-xl p-1 shadow-2xs">
-                  <button type="button" onclick="adjustOrderQty('${escapeHtml(off.id)}', -1)" aria-label="Restar cantidad" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-center cursor-pointer">
-                    −
-                  </button>
-                  <span class="min-w-[26px] text-center text-xs font-extrabold text-slate-900">${qty}</span>
-                  <button type="button" onclick="adjustOrderQty('${escapeHtml(off.id)}', 1)" aria-label="Sumar cantidad" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">
-                    +
-                  </button>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60">
+                ${modeControlHtml}
+
+                <div class="flex items-center gap-2 ml-auto">
+                  ${
+                    qty > 0
+                      ? `<span class="text-xs font-bold text-emerald-800">${formatMoney(activePrice * qty)}</span>`
+                      : ''
+                  }
+                  <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-xl p-1 shadow-2xs">
+                    <button type="button" onclick="adjustOrderQty('${escapeHtml(off.id)}', -1)" aria-label="Restar cantidad" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-center cursor-pointer">
+                      −
+                    </button>
+                    <span class="min-w-[26px] text-center text-xs font-extrabold text-slate-900">${qty}</span>
+                    <button type="button" onclick="adjustOrderQty('${escapeHtml(off.id)}', 1)" aria-label="Sumar cantidad" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">
+                      +
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1549,15 +1520,37 @@ Producto, Presentación, Unidades, PrecioBulto
       updateOrderBadges();
     }
 
-    function adjustOrderQty(offerId, delta) {
+    function setOrderMode(offerId, newMode) {
+      const storeOffers = getStoreOffers();
       const storeOrder = getStoreOrder();
-      const current = Number(storeOrder[offerId] || 0);
-      const next = Math.max(0, current + delta);
+      const off = storeOffers[offerId];
+      if (!off) return;
 
-      if (next === 0) {
+      const current = normalizeOrderEntry(storeOrder[offerId], off);
+      const validMode = newMode === 'pack' && !offerSupportsPack(off) ? 'unit' : (newMode === 'unit' ? 'unit' : 'pack');
+
+      if (current.qty > 0) {
+        storeOrder[offerId] = { qty: current.qty, mode: validMode };
+      } else {
+        storeOrder[offerId] = { qty: 1, mode: validMode };
+      }
+
+      saveAppState();
+      renderCompareTab();
+      renderWhatsAppTab();
+    }
+
+    function adjustOrderQty(offerId, delta) {
+      const storeOffers = getStoreOffers();
+      const storeOrder = getStoreOrder();
+      const off = storeOffers[offerId];
+      const current = normalizeOrderEntry(storeOrder[offerId], off);
+      const nextQty = Math.max(0, current.qty + delta);
+
+      if (nextQty === 0) {
         delete storeOrder[offerId];
       } else {
-        storeOrder[offerId] = next;
+        storeOrder[offerId] = { qty: nextQty, mode: current.mode };
       }
 
       saveAppState();
@@ -1575,8 +1568,13 @@ Producto, Presentación, Unidades, PrecioBulto
     }
 
     function updateOrderBadges() {
+      const storeOffers = getStoreOffers();
       const storeOrder = getStoreOrder();
-      const totalItems = Object.values(storeOrder).reduce((acc, q) => acc + (Number(q) > 0 ? Number(q) : 0), 0);
+      const totalItems = Object.entries(storeOrder).reduce((acc, [offerId, rawEntry]) => {
+        const norm = normalizeOrderEntry(rawEntry, storeOffers[offerId]);
+        return acc + (norm.qty > 0 ? norm.qty : 0);
+      }, 0);
+
       document.getElementById('orderTotalBadge').textContent = String(totalItems);
 
       const waDot = document.getElementById('waCountDot');
@@ -1588,11 +1586,6 @@ Producto, Presentación, Unidades, PrecioBulto
       }
     }
 
-    /**
-     * =========================================================================
-     * LÓGICA DE LA PESTAÑA 'WHATSAPP'
-     * =========================================================================
-     */
     function renderWhatsAppTab() {
       const container = document.getElementById('whatsappOrdersContainer');
       const store = getActiveStore();
@@ -1600,15 +1593,17 @@ Producto, Presentación, Unidades, PrecioBulto
       const storeOrder = getStoreOrder();
 
       const bySupplier = {};
-      Object.entries(storeOrder).forEach(([offerId, rawQty]) => {
-        const qty = Number(rawQty || 0);
-        if (qty <= 0) return;
+      Object.entries(storeOrder).forEach(([offerId, rawEntry]) => {
         const off = storeOffers[offerId];
         if (!off) return;
 
+        const norm = normalizeOrderEntry(rawEntry, off);
+        if (norm.qty <= 0) return;
+
         const prod = appState.products.find(p => p.id === off.productId);
-        const linePrice = off.unitsPerPack > 1 && off.packPrice !== null ? off.packPrice : off.unitPrice;
-        const subtotal = Number((linePrice * qty).toFixed(2));
+        const linePrice = getLineUnitPrice(off, norm.mode);
+        const modeLabel = getModeLabel(off, norm.mode);
+        const subtotal = Number((linePrice * norm.qty).toFixed(2));
 
         if (!bySupplier[off.supplierId]) {
           bySupplier[off.supplierId] = {
@@ -1619,8 +1614,8 @@ Producto, Presentación, Unidades, PrecioBulto
 
         bySupplier[off.supplierId].items.push({
           name: off.rawName || (prod ? prod.name : 'Producto'),
-          presentation: off.presentation,
-          qty,
+          modeLabel,
+          qty: norm.qty,
           linePrice,
           subtotal
         });
@@ -1632,7 +1627,7 @@ Producto, Presentación, Unidades, PrecioBulto
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
             <p class="text-sm font-bold text-slate-800">No hay productos agregados al pedido aún</p>
-            <p class="text-xs text-slate-500">Usa los botones <strong>+</strong> en la pestaña <strong>Comparar</strong> para armar tus pedidos por proveedor.</p>
+            <p class="text-xs text-slate-500">Elige <strong>Bulto</strong> o <strong>Unidad</strong> y usa el botón <strong>+</strong> en la pestaña <strong>Comparar</strong>.</p>
           </div>
         `;
         return;
@@ -1644,7 +1639,7 @@ Producto, Presentación, Unidades, PrecioBulto
         const cleanPhone = sanitizeWhatsAppPhone(sup.phone);
 
         const linesText = group.items.map(it =>
-          `- ${it.qty}x ${it.name} (${it.presentation}) @ ${formatMoney(it.linePrice)} = ${formatMoney(it.subtotal)}`
+          `- ${it.qty}x ${it.name} [${it.modeLabel}] @ ${formatMoney(it.linePrice)} = ${formatMoney(it.subtotal)}`
         ).join('\n');
 
         const fullMessage =
@@ -1661,7 +1656,7 @@ Producto, Presentación, Unidades, PrecioBulto
             <div class="min-w-0">
               <span class="font-bold text-slate-900">${it.qty}x</span>
               <span class="font-medium text-slate-800">${escapeHtml(it.name)}</span>
-              <span class="text-slate-500">(${escapeHtml(it.presentation)})</span>
+              <span class="text-slate-500">[${escapeHtml(it.modeLabel)}]</span>
             </div>
             <span class="font-bold text-slate-900 shrink-0">${formatMoney(it.subtotal)}</span>
           </div>
@@ -1716,11 +1711,6 @@ Producto, Presentación, Unidades, PrecioBulto
       }
     }
 
-    /**
-     * =========================================================================
-     * LÓGICA DE LA PESTAÑA 'CATÁLOGO' Y RESPALDO/EXPORTACIÓN
-     * =========================================================================
-     */
     function renderCatalogTab() {
       renderStoresList();
       renderSuppliersCatalog();
@@ -1896,11 +1886,6 @@ Producto, Presentación, Unidades, PrecioBulto
       showToast('Producto eliminado del catálogo.', 'info');
     }
 
-    /**
-     * =========================================================================
-     * EXPORTACIÓN / IMPORTACIÓN JSON Y EXPORTACIÓN CSV
-     * =========================================================================
-     */
     function copyTextFallback(text, successMsg) {
       const previewBox = document.getElementById('backupOutputPreview');
       previewBox.value = text;
@@ -2030,11 +2015,6 @@ Producto, Presentación, Unidades, PrecioBulto
       showToast('Datos restaurados a valores iniciales.', 'info');
     }
 
-    /**
-     * =========================================================================
-     * RENDERIZADO GENERAL DE SELECTORES Y VISTAS
-     * =========================================================================
-     */
     function renderStoreSelector() {
       const select = document.getElementById('storeSelect');
       select.innerHTML = appState.stores.map(st =>
@@ -2067,22 +2047,13 @@ Producto, Presentación, Unidades, PrecioBulto
       const selId = document.getElementById('updateSupplierSelect').value;
       const sup = appState.suppliers.find(s => s.id === selId);
       const hint = document.getElementById('supplierMetaHint');
-      const btnDel = document.getElementById('btnDeleteSupplierOffers');
       if (!sup) {
         hint.textContent = '';
-        if (btnDel) {
-          btnDel.disabled = true;
-          btnDel.classList.add('opacity-50');
-        }
         return;
       }
-      const count = countSupplierOffersInActiveStore(sup.id);
-      if (btnDel) {
-        btnDel.disabled = count === 0;
-        btnDel.classList.toggle('opacity-50', count === 0);
-      }
-      const phonePart = sup.phone ? `WhatsApp: ${sup.phone} • ` : '';
-      hint.textContent = `${phonePart}Última lista: ${formatDateShort(sup.lastUpdate)} • Ofertas en sucursal: ${count}`;
+      hint.textContent = sup.phone
+        ? `WhatsApp registrado: ${sup.phone} • Última lista: ${formatDateShort(sup.lastUpdate)}`
+        : `Última lista: ${formatDateShort(sup.lastUpdate)} • Sin teléfono WhatsApp registrado`;
     }
 
     function renderCategoryFilter() {
