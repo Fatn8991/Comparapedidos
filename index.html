@@ -159,6 +159,9 @@
           </label>
           <div class="flex flex-col sm:flex-row gap-2">
             <select id="updateSupplierSelect" onchange="renderSupplierMetaHint()" class="flex-1 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none"></select>
+            <button type="button" onclick="deleteSelectedSupplierList()" class="rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-sm px-4 py-2.5 transition cursor-pointer shrink-0">
+              Borrar lista
+            </button>
             <button type="button" onclick="toggleNewSupplierBox()" class="rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold text-sm px-4 py-2.5 transition cursor-pointer shrink-0">
               + Nuevo proveedor
             </button>
@@ -1098,6 +1101,39 @@ Producto, Presentación, Unidades, PrecioBulto
         .replace(/[^a-z0-9\s]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+    }
+
+    function deleteSelectedSupplierList() {
+      const supplierId = document.getElementById('updateSupplierSelect').value;
+      const sup = appState.suppliers.find(s => s.id === supplierId);
+      const store = getActiveStore();
+      const storeOffers = getStoreOffers();
+      const storeOrder = getStoreOrder();
+
+      if (!sup) {
+        showToast('Selecciona un proveedor válido.', 'error');
+        return;
+      }
+
+      const offerIdsToDelete = Object.keys(storeOffers).filter(
+        offId => storeOffers[offId] && storeOffers[offId].supplierId === supplierId
+      );
+
+      if (offerIdsToDelete.length === 0) {
+        showToast(`No hay lista cargada de ${sup.name} en ${store.name}.`, 'info');
+        return;
+      }
+
+      offerIdsToDelete.forEach(offId => {
+        delete storeOffers[offId];
+        delete storeOrder[offId];
+      });
+
+      saveAppState();
+      showUpdateStatus(`Se borraron ${offerIdsToDelete.length} producto(s) de la lista de ${sup.name} en ${store.name}.`, false);
+      showToast(`Lista de ${sup.name} borrada en ${store.name}.`, 'info');
+      renderCompareTab();
+      renderWhatsAppTab();
     }
 
     function insertSampleCsv() {
