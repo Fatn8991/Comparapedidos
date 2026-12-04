@@ -133,7 +133,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">Pedidos Listos para WhatsApp</h2>
-          <p class="text-xs text-slate-500">Agrupados automáticamente por proveedor respetando si pediste bulto/empaque o unidad.</p>
+          <p class="text-xs text-slate-500">Agrupados por proveedor. Envíalos o pásalos a Pedidos para controlar su estado y entrega.</p>
         </div>
         <button type="button" onclick="switchTab('comparar')" class="text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-2 rounded-xl transition cursor-pointer">
           + Agregar más productos
@@ -143,7 +143,97 @@
       <div id="whatsappOrdersContainer" class="space-y-4"></div>
     </section>
 
-    <!-- ==================== PESTAÑA 3: ACTUALIZAR ==================== -->
+    <!-- ==================== PESTAÑA 3: PEDIDOS (BITÁCORA EDITABLE Y ESTADOS) ==================== -->
+    <section id="tab-pedidos" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Control y Bitácora de Pedidos</h2>
+            <p class="text-xs text-slate-500">Anota pedidos de la app o hechos por fuera, controla su estado y marca qué llega al recibir.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleManualOrderForm()" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl shadow-2xs transition cursor-pointer">
+              + Nuevo pedido manual
+            </button>
+            <button type="button" onclick="clearCompletedHistory()" class="text-xs font-semibold text-rose-700 hover:bg-rose-100 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl transition cursor-pointer">
+              Eliminar historial de recibidos
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulario Manual de Pedido (Crear o Editar) -->
+        <div id="manualOrderFormBox" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 id="manualOrderFormTitle" class="text-sm font-extrabold text-slate-900">Registrar pedido manual (fuera o dentro de la app)</h3>
+            <button type="button" onclick="cancelManualOrderForm()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+              Cerrar
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="manualOrderSupplierSelect" class="block text-[11px] font-bold text-slate-700 mb-1">Proveedor</label>
+              <select id="manualOrderSupplierSelect" onchange="handleManualSupplierSelectChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium outline-none focus:border-emerald-500"></select>
+            </div>
+            <div>
+              <label for="manualOrderCustomSupplier" class="block text-[11px] font-bold text-slate-700 mb-1">O escribe proveedor manual</label>
+              <input id="manualOrderCustomSupplier" type="text" placeholder="Ej. Proveedor de calle / Mercado" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="manualOrderStatusSelect" class="block text-[11px] font-bold text-slate-700 mb-1">Estado inicial</label>
+              <select id="manualOrderStatusSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium outline-none focus:border-emerald-500">
+                <option value="pending">Pendiente</option>
+                <option value="sent">Enviado</option>
+                <option value="processed">Procesado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-700">Productos del pedido</span>
+              <button type="button" onclick="addManualOrderDraftRow()" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-300 px-2.5 py-1 rounded-lg cursor-pointer">
+                + Agregar línea de producto
+              </button>
+            </div>
+            <div id="manualOrderDraftRows" class="space-y-2"></div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-emerald-200/70">
+            <span class="text-xs font-bold text-slate-700">Total estimado: <strong id="manualOrderDraftTotal" class="text-emerald-700">$0.00</strong></span>
+            <div class="flex gap-2">
+              <button type="button" onclick="cancelManualOrderForm()" class="text-xs font-semibold text-slate-600 hover:bg-slate-200/60 px-3 py-2 rounded-xl cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="saveManualOrEditedOrder()" class="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl shadow-xs cursor-pointer">
+                Guardar pedido
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resumen de Estado -->
+        <div id="ordersSummaryCards" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+        <!-- Filtros de Estado -->
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button type="button" id="filter-status-all" onclick="setOrderStatusFilter('all')" class="order-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer">
+            Todos
+          </button>
+          <button type="button" id="filter-status-active" onclick="setOrderStatusFilter('active')" class="order-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">
+            Activos / Parciales
+          </button>
+          <button type="button" id="filter-status-received" onclick="setOrderStatusFilter('received')" class="order-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+            Recibidos completos
+          </button>
+        </div>
+      </div>
+
+      <!-- Listado de Pedidos -->
+      <div id="processedOrdersList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: ACTUALIZAR ==================== -->
     <section id="tab-actualizar" class="tab-panel hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
         <div>
@@ -246,7 +336,7 @@ Producto, Presentación, Unidades, PrecioBulto
       </div>
     </section>
 
-    <!-- ==================== PESTAÑA 4: CATÁLOGO ==================== -->
+    <!-- ==================== PESTAÑA 5: CATÁLOGO ==================== -->
     <section id="tab-catalogo" class="tab-panel hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <h2 class="text-base font-bold text-slate-900">Tiendas y Sucursales</h2>
@@ -335,32 +425,40 @@ Producto, Presentación, Unidades, PrecioBulto
 
   </main>
 
-  <!-- Barra de Navegación Inferior Fija (4 Pestañas) -->
+  <!-- Barra de Navegación Inferior Fija (5 Pestañas) -->
   <nav aria-label="Navegación principal" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-    <div class="max-w-4xl mx-auto grid grid-cols-4 px-1 py-1.5">
-      <button type="button" id="nav-comparar" onclick="switchTab('comparar')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-700 bg-emerald-50 font-bold text-[11px] sm:text-xs transition cursor-pointer">
+    <div class="max-w-4xl mx-auto grid grid-cols-5 px-0.5 py-1.5">
+      <button type="button" id="nav-comparar" onclick="switchTab('comparar')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-700 bg-emerald-50 font-bold text-[10px] sm:text-xs transition cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
         </svg>
         <span>Comparar</span>
       </button>
 
-      <button type="button" id="nav-whatsapp" onclick="switchTab('whatsapp')" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px] sm:text-xs transition cursor-pointer">
+      <button type="button" id="nav-whatsapp" onclick="switchTab('whatsapp')" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[10px] sm:text-xs transition cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
         </svg>
         <span>WhatsApp</span>
-        <span id="waCountDot" class="hidden absolute top-1 right-3 sm:right-8 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        <span id="waCountDot" class="hidden absolute top-1 right-1.5 sm:right-5 min-w-[17px] h-[17px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
       </button>
 
-      <button type="button" id="nav-actualizar" onclick="switchTab('actualizar')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px] sm:text-xs transition cursor-pointer">
+      <button type="button" id="nav-pedidos" onclick="switchTab('pedidos')" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[10px] sm:text-xs transition cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-6 9l2 2 4-4" />
+        </svg>
+        <span>Pedidos</span>
+        <span id="pendingOrdersDot" class="hidden absolute top-1 right-1.5 sm:right-5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+      </button>
+
+      <button type="button" id="nav-actualizar" onclick="switchTab('actualizar')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[10px] sm:text-xs transition cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
         </svg>
         <span>Actualizar</span>
       </button>
 
-      <button type="button" id="nav-catalogo" onclick="switchTab('catalogo')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px] sm:text-xs transition cursor-pointer">
+      <button type="button" id="nav-catalogo" onclick="switchTab('catalogo')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[10px] sm:text-xs transition cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
         </svg>
@@ -438,6 +536,11 @@ Producto, Presentación, Unidades, PrecioBulto
     const STORAGE_KEY = 'comparapedidos_db_v1';
     const FIREBASE_DB_URL = 'https://comparapedidos-sync-default-rtdb.firebaseio.com';
     let isRemoteSyncing = false;
+    let currentOrderStatusFilter = 'all';
+    let editingOrderId = null;
+    let manualDraftRows = [];
+
+    const VALID_ORDER_STATUSES = ['pending', 'sent', 'processed', 'partial', 'received'];
 
     function getTodayIso() {
       const now = new Date();
@@ -447,9 +550,17 @@ Producto, Presentación, Unidades, PrecioBulto
       return `${yyyy}-${mm}-${dd}`;
     }
 
+    function getNowTimeLabel() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${getTodayIso()} ${hh}:${min}`;
+    }
+
     function formatDateShort(isoDate) {
       if (!isoDate) return 'Sin fecha';
-      const parts = String(isoDate).split('-');
+      const datePart = String(isoDate).split(' ')[0];
+      const parts = datePart.split('-');
       if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
       return isoDate;
     }
@@ -479,6 +590,9 @@ Producto, Presentación, Unidades, PrecioBulto
         },
         orderByStore: {
           'store-mi-puchito': {}
+        },
+        processedOrdersByStore: {
+          'store-mi-puchito': []
         }
       };
     }
@@ -522,6 +636,52 @@ Producto, Presentación, Unidades, PrecioBulto
         return `${offer.presentation || 'Bulto'} (${offer.unitsPerPack} ud)`;
       }
       return offer && offer.presentation && offer.unitsPerPack === 1 ? offer.presentation : 'Unidad';
+    }
+
+    function normalizeProcessedOrdersArray(rawList) {
+      return toArraySafe(rawList).map((ord, idx) => {
+        const items = toArraySafe(ord.items).map((it, itemIdx) => {
+          const qty = Math.max(1, Number(it.qty || 1) || 1);
+          const linePrice = Math.max(0, Number(it.linePrice || 0) || 0);
+          const subtotal = Number((linePrice * qty).toFixed(2));
+          return {
+            id: String(it.id || `ord-item-${idx}-${itemIdx}`),
+            offerId: String(it.offerId || ''),
+            productId: String(it.productId || ''),
+            name: String(it.name || 'Producto'),
+            modeLabel: String(it.modeLabel || 'Unidad'),
+            mode: it.mode === 'unit' || it.mode === 'pack' ? it.mode : 'unit',
+            qty,
+            linePrice,
+            subtotal,
+            received: Boolean(it.received),
+            receivedAt: it.receivedAt ? String(it.receivedAt) : ''
+          };
+        });
+
+        const rawStatus = VALID_ORDER_STATUSES.includes(ord.status) ? ord.status : 'pending';
+        const computedTotal = Number(items.reduce((s, x) => s + x.subtotal, 0).toFixed(2));
+
+        const normalizedOrder = {
+          id: String(ord.id || `proc-${Date.now()}-${idx}`),
+          supplierId: String(ord.supplierId || ''),
+          supplierName: String(ord.supplierName || 'Proveedor'),
+          source: ord.source === 'manual' ? 'manual' : 'app',
+          createdAt: String(ord.createdAt || getNowTimeLabel()),
+          status: rawStatus,
+          total: computedTotal,
+          items
+        };
+
+        if (normalizedOrder.status === 'received') {
+          normalizedOrder.items.forEach(i => {
+            i.received = true;
+            if (!i.receivedAt) i.receivedAt = normalizedOrder.createdAt;
+          });
+        }
+
+        return normalizedOrder;
+      });
     }
 
     function stateFromFirebase(raw) {
@@ -570,9 +730,11 @@ Producto, Presentación, Unidades, PrecioBulto
 
       const offersByStore = {};
       const orderByStore = {};
+      const processedOrdersByStore = {};
       stores.forEach(st => {
         offersByStore[st.id] = {};
         orderByStore[st.id] = {};
+        processedOrdersByStore[st.id] = [];
       });
 
       const rawPrices = toArraySafe(raw.prices);
@@ -615,13 +777,23 @@ Producto, Presentación, Unidades, PrecioBulto
         }
       });
 
+      const rawProcessed = toArraySafe(raw.processedOrders);
+      rawProcessed.forEach(ord => {
+        const targetStoreId = ord.storeId && processedOrdersByStore[ord.storeId] ? ord.storeId : activeStoreId;
+        processedOrdersByStore[targetStoreId].push(ord);
+      });
+      Object.keys(processedOrdersByStore).forEach(stId => {
+        processedOrdersByStore[stId] = normalizeProcessedOrdersArray(processedOrdersByStore[stId]);
+      });
+
       return normalizeState({
         activeStoreId,
         stores,
         suppliers,
         products,
         offersByStore,
-        orderByStore
+        orderByStore,
+        processedOrdersByStore
       });
     }
 
@@ -629,6 +801,7 @@ Producto, Presentación, Unidades, PrecioBulto
       const activeStoreObj = state.stores.find(s => s.id === state.activeStoreId) || state.stores[0];
       const prices = [];
       const cart = [];
+      const processedOrders = [];
 
       state.stores.forEach(st => {
         const storeOffers = state.offersByStore[st.id] || {};
@@ -660,6 +833,14 @@ Producto, Presentación, Unidades, PrecioBulto
             });
           }
         });
+
+        const storeProcessed = state.processedOrdersByStore[st.id] || [];
+        storeProcessed.forEach(ord => {
+          processedOrders.push({
+            ...ord,
+            storeId: st.id
+          });
+        });
       });
 
       return {
@@ -673,7 +854,8 @@ Producto, Presentación, Unidades, PrecioBulto
         })),
         products: state.products,
         prices,
-        cart
+        cart,
+        processedOrders
       };
     }
 
@@ -691,6 +873,9 @@ Producto, Presentación, Unidades, PrecioBulto
 
       const offersByStore = raw.offersByStore && typeof raw.offersByStore === 'object' ? raw.offersByStore : {};
       const orderByStore = raw.orderByStore && typeof raw.orderByStore === 'object' ? raw.orderByStore : {};
+      const processedOrdersByStore = raw.processedOrdersByStore && typeof raw.processedOrdersByStore === 'object'
+        ? raw.processedOrdersByStore
+        : {};
 
       stores.forEach(st => {
         if (!offersByStore[st.id] || typeof offersByStore[st.id] !== 'object') {
@@ -699,6 +884,7 @@ Producto, Presentación, Unidades, PrecioBulto
         if (!orderByStore[st.id] || typeof orderByStore[st.id] !== 'object') {
           orderByStore[st.id] = {};
         }
+        processedOrdersByStore[st.id] = normalizeProcessedOrdersArray(processedOrdersByStore[st.id]);
       });
 
       return {
@@ -707,7 +893,8 @@ Producto, Presentación, Unidades, PrecioBulto
         suppliers,
         products,
         offersByStore,
-        orderByStore
+        orderByStore,
+        processedOrdersByStore
       };
     }
 
@@ -805,6 +992,14 @@ Producto, Presentación, Unidades, PrecioBulto
       return appState.orderByStore[store.id];
     }
 
+    function getStoreProcessedOrders() {
+      const store = getActiveStore();
+      if (!Array.isArray(appState.processedOrdersByStore[store.id])) {
+        appState.processedOrdersByStore[store.id] = [];
+      }
+      return appState.processedOrdersByStore[store.id];
+    }
+
     let toastTimer = null;
     function showToast(message, type = 'success') {
       const banner = document.getElementById('toastBanner');
@@ -849,7 +1044,7 @@ Producto, Presentación, Unidades, PrecioBulto
     }
 
     function switchTab(tabName) {
-      const validTabs = ['comparar', 'whatsapp', 'actualizar', 'catalogo'];
+      const validTabs = ['comparar', 'whatsapp', 'pedidos', 'actualizar', 'catalogo'];
       const target = validTabs.includes(tabName) ? tabName : 'comparar';
 
       document.querySelectorAll('.tab-panel').forEach(panel => {
@@ -876,7 +1071,9 @@ Producto, Presentación, Unidades, PrecioBulto
       if (!appState.stores.some(s => s.id === storeId)) return;
       appState.activeStoreId = storeId;
       currentPreviewItems = [];
+      editingOrderId = null;
       document.getElementById('previewSection').classList.add('hidden');
+      document.getElementById('manualOrderFormBox').classList.add('hidden');
       saveAppState();
       renderAllViews();
       showToast(`Sucursal activa: ${getActiveStore().name}`, 'info');
@@ -1620,6 +1817,17 @@ Producto, Presentación, Unidades, PrecioBulto
       } else {
         waDot.classList.add('hidden');
       }
+
+      const processed = getStoreProcessedOrders();
+      const activeOrdersCount = processed.filter(ord => ord.status !== 'received').length;
+
+      const pendingDot = document.getElementById('pendingOrdersDot');
+      if (activeOrdersCount > 0) {
+        pendingDot.textContent = String(activeOrdersCount);
+        pendingDot.classList.remove('hidden');
+      } else {
+        pendingDot.classList.add('hidden');
+      }
     }
 
     function renderWhatsAppTab() {
@@ -1649,8 +1857,11 @@ Producto, Presentación, Unidades, PrecioBulto
         }
 
         bySupplier[off.supplierId].items.push({
+          offerId,
+          productId: off.productId,
           name: off.rawName || (prod ? prod.name : 'Producto'),
           modeLabel,
+          mode: norm.mode,
           qty: norm.qty,
           linePrice,
           subtotal
@@ -1663,7 +1874,7 @@ Producto, Presentación, Unidades, PrecioBulto
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
             <p class="text-sm font-bold text-slate-800">No hay productos agregados al pedido aún</p>
-            <p class="text-xs text-slate-500">Elige <strong>Bulto</strong> o <strong>Unidad</strong> y usa el botón <strong>+</strong> en la pestaña <strong>Comparar</strong>.</p>
+            <p class="text-xs text-slate-500">Elige <strong>Bulto</strong> o <strong>Unidad</strong> y usa el botón <strong>+</strong> en la pestaña <strong>Comparar</strong>, o registra un pedido manual en <strong>Pedidos</strong>.</p>
           </div>
         `;
         return;
@@ -1726,10 +1937,13 @@ Producto, Presentación, Unidades, PrecioBulto
             <pre class="text-xs bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3 text-slate-800 whitespace-pre-wrap font-sans">${escapeHtml(fullMessage)}</pre>
 
             <div class="flex flex-col sm:flex-row gap-2">
-              <button type="button" onclick="copyEncodedMessage('${encodedMsgAttr}')" class="flex-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 px-3 transition cursor-pointer">
+              <button type="button" onclick="copyEncodedMessage('${encodedMsgAttr}')" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 px-3 transition cursor-pointer">
                 Copiar resumen
               </button>
-              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-2.5 px-4 text-center shadow-sm transition">
+              <button type="button" onclick="processSupplierOrder('${escapeHtml(supId)}')" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm py-2.5 px-3 transition cursor-pointer">
+                Pasar a Pedidos (Enviado)
+              </button>
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-2.5 px-4 text-center shadow-sm transition">
                 Abrir en WhatsApp
               </a>
             </div>
@@ -1745,6 +1959,732 @@ Producto, Presentación, Unidades, PrecioBulto
       } catch (_) {
         showToast('No se pudo copiar el mensaje.', 'error');
       }
+    }
+
+    /**
+     * =========================================================================
+     * LÓGICA DE LA PESTAÑA 'PEDIDOS' (MANUAL, EDITABLE, ESTADOS Y BLOQUEO)
+     * =========================================================================
+     */
+    function processSupplierOrder(supplierId) {
+      const storeOffers = getStoreOffers();
+      const storeOrder = getStoreOrder();
+      const sup = appState.suppliers.find(s => s.id === supplierId) || { name: 'Proveedor' };
+
+      const orderItems = [];
+      let total = 0;
+
+      Object.entries(storeOrder).forEach(([offerId, rawEntry], idx) => {
+        const off = storeOffers[offerId];
+        if (!off || off.supplierId !== supplierId) return;
+
+        const norm = normalizeOrderEntry(rawEntry, off);
+        if (norm.qty <= 0) return;
+
+        const prod = appState.products.find(p => p.id === off.productId);
+        const linePrice = getLineUnitPrice(off, norm.mode);
+        const modeLabel = getModeLabel(off, norm.mode);
+        const subtotal = Number((linePrice * norm.qty).toFixed(2));
+
+        orderItems.push({
+          id: `item-${Date.now()}-${idx}`,
+          offerId,
+          productId: off.productId,
+          name: off.rawName || (prod ? prod.name : 'Producto'),
+          modeLabel,
+          mode: norm.mode,
+          qty: norm.qty,
+          linePrice,
+          subtotal,
+          received: false,
+          receivedAt: ''
+        });
+        total = Number((total + subtotal).toFixed(2));
+
+        delete storeOrder[offerId];
+      });
+
+      if (!orderItems.length) {
+        showToast('No hay productos de este proveedor en el pedido actual.', 'error');
+        return;
+      }
+
+      const processedList = getStoreProcessedOrders();
+      processedList.unshift({
+        id: `ord-${Date.now()}`,
+        supplierId,
+        supplierName: sup.name,
+        source: 'app',
+        createdAt: getNowTimeLabel(),
+        status: 'sent',
+        total,
+        items: orderItems
+      });
+
+      saveAppState();
+      renderAllViews();
+      switchTab('pedidos');
+      showToast(`Pedido de ${sup.name} anotado como Enviado.`, 'success');
+    }
+
+    function populateManualSupplierSelect(selectedSupId = '') {
+      const sel = document.getElementById('manualOrderSupplierSelect');
+      if (!sel) return;
+      sel.innerHTML =
+        `<option value="__MANUAL__">-- Escribir proveedor manual --</option>` +
+        appState.suppliers.map(s =>
+          `<option value="${escapeHtml(s.id)}" ${s.id === selectedSupId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+        ).join('');
+    }
+
+    function handleManualSupplierSelectChange() {
+      const selVal = document.getElementById('manualOrderSupplierSelect').value;
+      const customInput = document.getElementById('manualOrderCustomSupplier');
+      if (selVal !== '__MANUAL__') {
+        customInput.value = '';
+      }
+    }
+
+    function toggleManualOrderForm(orderToEdit = null) {
+      const box = document.getElementById('manualOrderFormBox');
+      const titleEl = document.getElementById('manualOrderFormTitle');
+      const statusSel = document.getElementById('manualOrderStatusSelect');
+      const customSupInput = document.getElementById('manualOrderCustomSupplier');
+
+      if (orderToEdit) {
+        if (orderToEdit.status === 'received') {
+          showToast('Este pedido está en Recibido completo y bloqueado para edición.', 'info');
+          return;
+        }
+        editingOrderId = orderToEdit.id;
+        titleEl.textContent = `Editando pedido: ${orderToEdit.supplierName}`;
+        populateManualSupplierSelect(orderToEdit.supplierId || '__MANUAL__');
+        const matchedSup = appState.suppliers.some(s => s.id === orderToEdit.supplierId);
+        customSupInput.value = matchedSup ? '' : orderToEdit.supplierName;
+        statusSel.value = orderToEdit.status === 'partial' ? 'processed' : orderToEdit.status;
+        manualDraftRows = (orderToEdit.items || []).map((it, i) => ({
+          tempId: it.id || `draft-${Date.now()}-${i}`,
+          productId: it.productId || '',
+          offerId: it.offerId || '',
+          name: it.name,
+          mode: it.mode || 'unit',
+          modeLabel: it.modeLabel || 'Unidad',
+          qty: it.qty || 1,
+          linePrice: it.linePrice || 0,
+          received: Boolean(it.received),
+          receivedAt: it.receivedAt || ''
+        }));
+        box.classList.remove('hidden');
+        renderManualOrderDraftRows();
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+
+      const willOpen = box.classList.contains('hidden');
+      editingOrderId = null;
+      titleEl.textContent = 'Registrar pedido manual (fuera o dentro de la app)';
+      customSupInput.value = '';
+      statusSel.value = 'pending';
+      populateManualSupplierSelect(appState.suppliers[0] ? appState.suppliers[0].id : '__MANUAL__');
+      manualDraftRows = [
+        {
+          tempId: `draft-${Date.now()}-0`,
+          productId: '',
+          offerId: '',
+          name: '',
+          mode: 'unit',
+          modeLabel: 'Unidad',
+          qty: 1,
+          linePrice: 0,
+          received: false,
+          receivedAt: ''
+        }
+      ];
+
+      if (willOpen) {
+        box.classList.remove('hidden');
+        renderManualOrderDraftRows();
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function cancelManualOrderForm() {
+      editingOrderId = null;
+      manualDraftRows = [];
+      document.getElementById('manualOrderFormBox').classList.add('hidden');
+    }
+
+    function addManualOrderDraftRow() {
+      manualDraftRows.push({
+        tempId: `draft-${Date.now()}-${manualDraftRows.length}`,
+        productId: '',
+        offerId: '',
+        name: '',
+        mode: 'unit',
+        modeLabel: 'Unidad',
+        qty: 1,
+        linePrice: 0,
+        received: false,
+        receivedAt: ''
+      });
+      renderManualOrderDraftRows();
+    }
+
+    function removeManualOrderDraftRow(tempId) {
+      if (manualDraftRows.length <= 1) {
+        showToast('El pedido debe tener al menos una línea de producto.', 'error');
+        return;
+      }
+      manualDraftRows = manualDraftRows.filter(r => r.tempId !== tempId);
+      renderManualOrderDraftRows();
+    }
+
+    function updateDraftRowField(tempId, field, value) {
+      const row = manualDraftRows.find(r => r.tempId === tempId);
+      if (!row) return;
+
+      if (field === 'catalogPick') {
+        if (value) {
+          const prod = appState.products.find(p => p.id === value);
+          if (prod) {
+            row.productId = prod.id;
+            row.name = prod.name;
+          }
+        }
+        renderManualOrderDraftRows();
+        return;
+      }
+
+      if (field === 'name') {
+        row.name = value;
+      } else if (field === 'qty') {
+        row.qty = Math.max(1, Number(value) || 1);
+      } else if (field === 'mode') {
+        row.mode = value === 'pack' ? 'pack' : 'unit';
+        row.modeLabel = value === 'pack' ? 'Bulto' : 'Unidad';
+      } else if (field === 'linePrice') {
+        row.linePrice = Math.max(0, parseNumberSafe(value) || 0);
+      }
+
+      updateManualDraftTotal();
+    }
+
+    function updateManualDraftTotal() {
+      const total = manualDraftRows.reduce((sum, r) => {
+        const sub = (Number(r.qty) || 1) * (Number(r.linePrice) || 0);
+        return sum + sub;
+      }, 0);
+      const el = document.getElementById('manualOrderDraftTotal');
+      if (el) el.textContent = formatMoney(total);
+    }
+
+    function renderManualOrderDraftRows() {
+      const container = document.getElementById('manualOrderDraftRows');
+      if (!container) return;
+
+      const catalogOptions =
+        `<option value="">-- Elegir del catálogo --</option>` +
+        appState.products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+
+      container.innerHTML = manualDraftRows.map(row => {
+        const sub = Number(((Number(row.qty) || 1) * (Number(row.linePrice) || 0)).toFixed(2));
+        return `
+          <div class="rounded-xl bg-white border border-slate-200 p-2.5 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select onchange="updateDraftRowField('${escapeHtml(row.tempId)}', 'catalogPick', this.value)" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500">
+                ${catalogOptions}
+              </select>
+              <input type="text" value="${escapeHtml(row.name)}" placeholder="Nombre del producto" oninput="updateDraftRowField('${escapeHtml(row.tempId)}', 'name', this.value)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-emerald-500" />
+            </div>
+
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 items-center">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Cant.</label>
+                <input type="number" min="1" step="1" value="${Number(row.qty) || 1}" oninput="updateDraftRowField('${escapeHtml(row.tempId)}', 'qty', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Formato</label>
+                <select onchange="updateDraftRowField('${escapeHtml(row.tempId)}', 'mode', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium outline-none focus:border-emerald-500">
+                  <option value="unit" ${row.mode !== 'pack' ? 'selected' : ''}>Unidad</option>
+                  <option value="pack" ${row.mode === 'pack' ? 'selected' : ''}>Bulto</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500">Precio ($)</label>
+                <input type="number" min="0" step="0.01" value="${Number(row.linePrice) || 0}" oninput="updateDraftRowField('${escapeHtml(row.tempId)}', 'linePrice', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium outline-none focus:border-emerald-500" />
+              </div>
+              <div class="flex items-end justify-between gap-1 pt-3 sm:pt-0">
+                <span class="text-xs font-extrabold text-emerald-700">${formatMoney(sub)}</span>
+                <button type="button" onclick="removeManualOrderDraftRow('${escapeHtml(row.tempId)}')" title="Quitar línea" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg cursor-pointer">
+                  ✕
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateManualDraftTotal();
+    }
+
+    function saveManualOrEditedOrder() {
+      const selSupId = document.getElementById('manualOrderSupplierSelect').value;
+      const customSupName = document.getElementById('manualOrderCustomSupplier').value.trim();
+      const selectedStatus = document.getElementById('manualOrderStatusSelect').value;
+
+      let supplierId = selSupId === '__MANUAL__' ? '' : selSupId;
+      let supplierName = customSupName;
+
+      if (!supplierName && supplierId) {
+        const supObj = appState.suppliers.find(s => s.id === supplierId);
+        supplierName = supObj ? supObj.name : '';
+      }
+
+      if (!supplierName) {
+        showToast('Selecciona o escribe el nombre del proveedor.', 'error');
+        return;
+      }
+
+      const validItems = [];
+      manualDraftRows.forEach((r, idx) => {
+        const cleanName = String(r.name || '').trim();
+        if (!cleanName) return;
+        const qty = Math.max(1, Number(r.qty) || 1);
+        const linePrice = Math.max(0, Number(r.linePrice) || 0);
+        const subtotal = Number((qty * linePrice).toFixed(2));
+        validItems.push({
+          id: r.tempId || `item-${Date.now()}-${idx}`,
+          offerId: r.offerId || '',
+          productId: r.productId || '',
+          name: cleanName,
+          mode: r.mode === 'pack' ? 'pack' : 'unit',
+          modeLabel: r.modeLabel || (r.mode === 'pack' ? 'Bulto' : 'Unidad'),
+          qty,
+          linePrice,
+          subtotal,
+          received: Boolean(r.received),
+          receivedAt: r.receivedAt || ''
+        });
+      });
+
+      if (!validItems.length) {
+        showToast('Escribe al menos un producto válido en el pedido.', 'error');
+        return;
+      }
+
+      const total = Number(validItems.reduce((sum, x) => sum + x.subtotal, 0).toFixed(2));
+      const processedList = getStoreProcessedOrders();
+
+      if (editingOrderId) {
+        const existing = processedList.find(o => o.id === editingOrderId);
+        if (existing) {
+          if (existing.status === 'received') {
+            showToast('Los pedidos en Recibido completo están bloqueados.', 'error');
+            return;
+          }
+          existing.supplierId = supplierId;
+          existing.supplierName = supplierName;
+          existing.items = validItems;
+          existing.total = total;
+          existing.status = VALID_ORDER_STATUSES.includes(selectedStatus) ? selectedStatus : existing.status;
+          recalculateOrderStatus(existing, true);
+        }
+        showToast(`Pedido de ${supplierName} actualizado.`, 'success');
+      } else {
+        const newOrd = {
+          id: `ord-${Date.now()}`,
+          supplierId,
+          supplierName,
+          source: 'manual',
+          createdAt: getNowTimeLabel(),
+          status: VALID_ORDER_STATUSES.includes(selectedStatus) ? selectedStatus : 'pending',
+          total,
+          items: validItems
+        };
+        recalculateOrderStatus(newOrd, true);
+        processedList.unshift(newOrd);
+        showToast(`Pedido manual de ${supplierName} guardado.`, 'success');
+      }
+
+      cancelManualOrderForm();
+      saveAppState();
+      renderOrdersTab();
+      updateOrderBadges();
+    }
+
+    function recalculateOrderStatus(order, preserveExplicitNonReceived = false) {
+      if (order.status === 'received') {
+        const nowLabel = getNowTimeLabel();
+        (order.items || []).forEach(it => {
+          it.received = true;
+          if (!it.receivedAt) it.receivedAt = nowLabel;
+        });
+        return;
+      }
+
+      const items = order.items || [];
+      if (!items.length) return;
+
+      const allRec = items.every(i => Boolean(i.received));
+      const someRec = items.some(i => Boolean(i.received));
+
+      if (allRec) {
+        order.status = 'received';
+      } else if (someRec) {
+        order.status = 'partial';
+      } else if (!preserveExplicitNonReceived && order.status === 'partial') {
+        order.status = 'processed';
+      }
+    }
+
+    function changeOrderStatus(orderId, newStatus) {
+      if (!VALID_ORDER_STATUSES.includes(newStatus)) return;
+      const processedList = getStoreProcessedOrders();
+      const ord = processedList.find(o => o.id === orderId);
+      if (!ord) return;
+
+      if (ord.status === 'received') {
+        showToast('Este pedido está en Recibido completo y ya no se puede modificar.', 'info');
+        return;
+      }
+
+      ord.status = newStatus;
+      if (newStatus === 'received') {
+        const nowLabel = getNowTimeLabel();
+        (ord.items || []).forEach(it => {
+          it.received = true;
+          if (!it.receivedAt) it.receivedAt = nowLabel;
+        });
+        if (editingOrderId === orderId) {
+          cancelManualOrderForm();
+        }
+        showToast(`Pedido de ${ord.supplierName} marcado como Recibido completo y bloqueado.`, 'success');
+      } else {
+        showToast(`Estado actualizado a ${getStatusLabel(newStatus)}.`, 'info');
+      }
+
+      saveAppState();
+      renderOrdersTab();
+      updateOrderBadges();
+    }
+
+    function toggleOrderItemReceived(orderId, itemId) {
+      const processedList = getStoreProcessedOrders();
+      const ord = processedList.find(o => o.id === orderId);
+      if (!ord) return;
+
+      if (ord.status === 'received') {
+        showToast('Pedido en Recibido completo: bloqueado para cambios.', 'info');
+        return;
+      }
+
+      const item = (ord.items || []).find(i => i.id === itemId);
+      if (!item) return;
+
+      item.received = !item.received;
+      item.receivedAt = item.received ? getNowTimeLabel() : '';
+
+      const someRec = (ord.items || []).some(i => i.received);
+      const allRec = (ord.items || []).every(i => i.received);
+
+      if (allRec) {
+        ord.status = 'received';
+        if (editingOrderId === orderId) {
+          cancelManualOrderForm();
+        }
+        showToast(`¡Todos los productos llegaron! Pedido de ${ord.supplierName} bloqueado como Recibido completo.`, 'success');
+      } else if (someRec) {
+        ord.status = 'partial';
+        showToast(
+          item.received ? `"${item.name}" marcado como llegó.` : `"${item.name}" marcado como no llegó.`,
+          'info'
+        );
+      } else {
+        if (ord.status === 'partial') {
+          ord.status = 'processed';
+        }
+        showToast(`"${item.name}" marcado como no recibido.`, 'info');
+      }
+
+      saveAppState();
+      renderOrdersTab();
+      updateOrderBadges();
+    }
+
+    function markWholeOrderReceived(orderId) {
+      changeOrderStatus(orderId, 'received');
+    }
+
+    function reAddItemToCart(offerId, mode, qty, fallbackName = '') {
+      const storeOffers = getStoreOffers();
+      const storeOrder = getStoreOrder();
+      const off = storeOffers[offerId];
+
+      if (!off) {
+        showToast(
+          fallbackName
+            ? `"${fallbackName}" no tiene oferta activa en Comparar. Puedes cargarlo en Actualizar.`
+            : 'Este producto ya no está en la lista de precios activa.',
+          'info'
+        );
+        return;
+      }
+
+      const validMode = mode === 'pack' && !offerSupportsPack(off) ? 'unit' : (mode === 'unit' ? 'unit' : 'pack');
+      const current = normalizeOrderEntry(storeOrder[offerId], off);
+      const addQty = Math.max(1, Number(qty || 1) || 1);
+
+      storeOrder[offerId] = {
+        qty: current.qty > 0 && current.mode === validMode ? current.qty + addQty : addQty,
+        mode: validMode
+      };
+
+      saveAppState();
+      renderAllViews();
+      switchTab('comparar');
+      showToast(`Agregado ${addQty}x "${off.rawName || fallbackName || 'producto'}" al pedido actual.`, 'success');
+    }
+
+    function deleteProcessedOrder(orderId) {
+      const store = getActiveStore();
+      if (editingOrderId === orderId) {
+        cancelManualOrderForm();
+      }
+      appState.processedOrdersByStore[store.id] = getStoreProcessedOrders().filter(o => o.id !== orderId);
+      saveAppState();
+      renderOrdersTab();
+      updateOrderBadges();
+      showToast('Pedido eliminado del listado.', 'info');
+    }
+
+    function clearCompletedHistory() {
+      const store = getActiveStore();
+      const currentList = getStoreProcessedOrders();
+      const remaining = currentList.filter(o => o.status !== 'received');
+
+      if (remaining.length === currentList.length) {
+        showToast('No hay pedidos en "Recibido completo" para eliminar.', 'info');
+        return;
+      }
+
+      appState.processedOrdersByStore[store.id] = remaining;
+      saveAppState();
+      renderOrdersTab();
+      updateOrderBadges();
+      showToast('Historial de pedidos recibidos completos eliminado.', 'success');
+    }
+
+    function setOrderStatusFilter(filterKey) {
+      currentOrderStatusFilter = filterKey;
+      document.querySelectorAll('.order-filter-btn').forEach(btn => {
+        btn.className = 'order-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+      });
+      const activeBtn = document.getElementById(`filter-status-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.className = 'order-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer';
+      }
+      renderOrdersTab();
+    }
+
+    function getStatusLabel(status) {
+      const map = {
+        pending: 'Pendiente',
+        sent: 'Enviado',
+        processed: 'Procesado',
+        partial: 'Parcial',
+        received: 'Recibido completo'
+      };
+      return map[status] || 'Pendiente';
+    }
+
+    function getStatusBadgeHtml(status) {
+      if (status === 'received') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">🔒 Recibido completo</span>`;
+      }
+      if (status === 'partial') {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Parcial (incompleto)</span>`;
+      }
+      if (status === 'processed') {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">Procesado</span>`;
+      }
+      if (status === 'sent') {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">Enviado</span>`;
+      }
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Pendiente</span>`;
+    }
+
+    function renderOrdersTab() {
+      const summaryEl = document.getElementById('ordersSummaryCards');
+      const listEl = document.getElementById('processedOrdersList');
+      const orders = getStoreProcessedOrders();
+
+      let activeCount = 0;
+      let partialCount = 0;
+      let receivedCount = 0;
+      let missingItemsCount = 0;
+
+      orders.forEach(ord => {
+        if (ord.status === 'received') {
+          receivedCount += 1;
+        } else {
+          activeCount += 1;
+          if (ord.status === 'partial') partialCount += 1;
+          (ord.items || []).forEach(it => {
+            if (!it.received) missingItemsCount += 1;
+          });
+        }
+      });
+
+      summaryEl.innerHTML = `
+        <div class="rounded-xl bg-slate-100 border border-slate-200 p-2.5 text-center">
+          <span class="text-base sm:text-lg font-extrabold text-slate-900 block">${activeCount}</span>
+          <span class="text-[11px] font-semibold text-slate-600">Activos</span>
+        </div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-center">
+          <span class="text-base sm:text-lg font-extrabold text-amber-800 block">${partialCount}</span>
+          <span class="text-[11px] font-semibold text-amber-700">Parciales</span>
+        </div>
+        <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5 text-center">
+          <span class="text-base sm:text-lg font-extrabold text-sky-800 block">${missingItemsCount}</span>
+          <span class="text-[11px] font-semibold text-sky-700">Ítems sin llegar</span>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-center">
+          <span class="text-base sm:text-lg font-extrabold text-emerald-800 block">${receivedCount}</span>
+          <span class="text-[11px] font-semibold text-emerald-700">Recibidos</span>
+        </div>
+      `;
+
+      const filteredOrders = orders.filter(ord => {
+        if (currentOrderStatusFilter === 'active') return ord.status !== 'received';
+        if (currentOrderStatusFilter === 'received') return ord.status === 'received';
+        return true;
+      });
+
+      if (!filteredOrders.length) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-800">No hay pedidos en este filtro para ${escapeHtml(getActiveStore().name)}</p>
+            <p class="text-xs text-slate-500">Usa <strong>+ Nuevo pedido manual</strong> o pasa un pedido desde <strong>WhatsApp</strong>.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filteredOrders.map(ord => {
+        const isLocked = ord.status === 'received';
+        const items = ord.items || [];
+        const arrivedCount = items.filter(i => i.received).length;
+
+        const itemsHtml = items.map(it => {
+          const badgeStatus = it.received
+            ? `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Llegó</span>`
+            : `<span class="text-[10px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">No llegó</span>`;
+
+          return `
+            <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 last:border-0">
+              <button type="button" ${isLocked ? 'disabled' : `onclick="toggleOrderItemReceived('${escapeHtml(ord.id)}', '${escapeHtml(it.id)}')"`} class="flex items-center gap-2.5 text-left min-w-0 flex-1 ${isLocked ? 'cursor-default' : 'cursor-pointer'}">
+                <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 border-2 text-xs font-bold ${
+                  it.received
+                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                    : 'bg-white border-amber-400 text-transparent'
+                }">
+                  ✓
+                </span>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="text-xs font-bold ${it.received ? 'text-slate-800' : 'text-slate-900'} truncate">
+                      ${it.qty}x ${escapeHtml(it.name)}
+                    </p>
+                    ${badgeStatus}
+                  </div>
+                  <p class="text-[11px] text-slate-500">
+                    [${escapeHtml(it.modeLabel)}] • ${formatMoney(it.subtotal)}
+                    ${it.received && it.receivedAt ? ` • Recibido: ${escapeHtml(formatDateShort(it.receivedAt))}` : ''}
+                  </p>
+                </div>
+              </button>
+              ${
+                !it.received && it.offerId
+                  ? `<button type="button" onclick="reAddItemToCart('${escapeHtml(it.offerId)}', '${escapeHtml(it.mode)}', ${Number(it.qty)}, '${escapeHtml(it.name)}')" class="text-[11px] font-semibold text-teal-700 hover:bg-teal-50 border border-teal-200 px-2 py-1 rounded-lg shrink-0 cursor-pointer">
+                      + Pedir faltante
+                    </button>`
+                  : ''
+              }
+            </div>
+          `;
+        }).join('');
+
+        const statusOptionsHtml = ['pending', 'sent', 'processed', 'partial', 'received'].map(stKey =>
+          `<option value="${stKey}" ${ord.status === stKey ? 'selected' : ''}>${getStatusLabel(stKey)}</option>`
+        ).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border ${isLocked ? 'border-emerald-200/90' : 'border-slate-200'} p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(ord.supplierName)}</h3>
+                  ${getStatusBadgeHtml(ord.status)}
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                    ord.source === 'manual' ? 'bg-slate-100 text-slate-600' : 'bg-teal-50 text-teal-700'
+                  }">
+                    ${ord.source === 'manual' ? 'Manual' : 'App'}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  Anotado: ${escapeHtml(ord.createdAt)} • Llegaron ${arrivedCount}/${items.length} productos
+                </p>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Total</span>
+                <span class="text-sm sm:text-base font-extrabold text-emerald-700">${formatMoney(ord.total)}</span>
+              </div>
+            </div>
+
+            <!-- Selector de Estado del Pedido -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+              <label class="text-xs font-bold text-slate-700">Estado del pedido:</label>
+              ${
+                isLocked
+                  ? `<span class="text-xs font-extrabold text-emerald-700">Recibido completo (Bloqueado en historial)</span>`
+                  : `<select onchange="changeOrderStatus('${escapeHtml(ord.id)}', this.value)" class="rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900 px-2.5 py-1 outline-none focus:border-emerald-500 cursor-pointer">
+                      ${statusOptionsHtml}
+                    </select>`
+              }
+            </div>
+
+            <!-- Checklist de Productos del Pedido -->
+            <div class="bg-slate-50/70 rounded-xl px-3 py-1 border border-slate-200/70">
+              ${itemsHtml}
+            </div>
+
+            <!-- Acciones del Pedido -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="deleteProcessedOrder('${escapeHtml(ord.id)}')" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-xl cursor-pointer">
+                  Eliminar
+                </button>
+                ${
+                  !isLocked
+                    ? `<button type="button" onclick="toggleManualOrderForm(getStoreProcessedOrders().find(o => o.id === '${escapeHtml(ord.id)}'))" class="text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer">
+                        Editar pedido
+                      </button>`
+                    : ''
+                }
+              </div>
+
+              ${
+                !isLocked
+                  ? `<button type="button" onclick="markWholeOrderReceived('${escapeHtml(ord.id)}')" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl shadow-2xs cursor-pointer">
+                      Marcar recibido completo
+                    </button>`
+                  : `<span class="text-xs font-bold text-emerald-700">✓ Cerrado en historial</span>`
+              }
+            </div>
+          </article>
+        `;
+      }).join('');
     }
 
     function renderCatalogTab() {
@@ -1788,6 +2728,7 @@ Producto, Presentación, Unidades, PrecioBulto
       appState.stores.push({ id: newId, name });
       appState.offersByStore[newId] = {};
       appState.orderByStore[newId] = {};
+      appState.processedOrdersByStore[newId] = [];
       appState.activeStoreId = newId;
       input.value = '';
       saveAppState();
@@ -1803,6 +2744,7 @@ Producto, Presentación, Unidades, PrecioBulto
       appState.stores = appState.stores.filter(s => s.id !== storeId);
       delete appState.offersByStore[storeId];
       delete appState.orderByStore[storeId];
+      delete appState.processedOrdersByStore[storeId];
       if (appState.activeStoreId === storeId) {
         appState.activeStoreId = appState.stores[0].id;
       }
@@ -2114,6 +3056,7 @@ Producto, Presentación, Unidades, PrecioBulto
       renderCategoryFilter();
       renderCompareTab();
       renderWhatsAppTab();
+      renderOrdersTab();
       renderCatalogTab();
       updateOrderBadges();
     }
