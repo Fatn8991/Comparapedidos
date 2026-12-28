@@ -533,11 +533,13 @@ Producto, Presentación, Unidades, PrecioBulto
     const STORAGE_KEY = 'comparapedidos_db_v1';
     const FIREBASE_DB_URL = 'https://comparapedidos-sync-default-rtdb.firebaseio.com';
     const FIREBASE_CONFIG = {
-      apiKey: 'TU_API_KEY',
+      apiKey: 'AIzaSyDMUoowdXTPuQT4K0CpTAcBA8vB0zZdpw',
       authDomain: 'comparapedidos-sync.firebaseapp.com',
       databaseURL: FIREBASE_DB_URL,
       projectId: 'comparapedidos-sync',
-      appId: 'TU_APP_ID'
+      storageBucket: 'comparapedidos-sync.firebasestorage.app',
+      messagingSenderId: '439146581897',
+      appId: '1:439146581897:web:86fd0f176e5ccfe2c25b58'
     };
 
     if (!firebase.apps.length) {
@@ -1838,3 +1840,6 @@ Producto, Presentación, Unidades, PrecioBulto
   </script>
 </body>
 </html>
+```[cite: 11, 12, 13]
+
+Al pegar esto en `index.html` y hacer commit en GitHub, espera el despliegue de Pages y recarga con `Ctrl+F5` antes de iniciar sesión.
